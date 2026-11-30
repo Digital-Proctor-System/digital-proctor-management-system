@@ -5,6 +5,7 @@ import { homePathForRole, useAuth } from "../context/AuthContext";
 import LoginPage from "../pages/LoginPage";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import ProctorDashboard from "../pages/proctor/ProctorDashboard";
+import ProctorRegisterPage from "../pages/proctor/ProctorRegisterPage";
 import StudentDashboard from "../pages/student/StudentDashboard";
 
 function HomeRedirect() {
@@ -37,6 +38,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/proctor/register" element={<ProctorRegisterPage />} />
       <Route
         path="/admin"
         element={
