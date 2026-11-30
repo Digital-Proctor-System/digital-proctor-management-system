@@ -1,0 +1,16 @@
+const express = require("express");
+
+const {
+  verifyInvitation,
+  register,
+} = require("../controllers/proctorRegistrationController");
+
+const router = express.Router();
+
+// Verify an invitation link.
+router.get("/verify", verifyInvitation);
+
+// Create a Proctor account using an invitation.
+router.post("/register", register);
+
+module.exports = router;

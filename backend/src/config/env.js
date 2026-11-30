@@ -47,6 +47,17 @@ const config = {
     user: getRequiredEnv("DB_USER"),
     password: getRequiredEnv("DB_PASSWORD"),
   },
+
+  auth: {
+    jwtSecret: getRequiredEnv("JWT_SECRET"),
+    jwtExpiresIn: getRequiredEnv("JWT_EXPIRES_IN"),
+  },
+
+  // Gmail credentials are optional until email sending is configured.
+  email: {
+    user: process.env.EMAIL_USER?.trim() || "",
+    appPassword: process.env.EMAIL_APP_PASSWORD?.trim() || "",
+  },
 };
 
 module.exports = config;

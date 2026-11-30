@@ -1,0 +1,69 @@
+const {
+  saveSubjectAssessment,
+} = require("../services/studentAcademicDetails/studentSubjectAssessmentService");
+
+// Save or update IA and SEE marks for a subject.
+async function saveStudentSubjectAssessment(req, res) {
+  try {
+    const {
+      semesterSubjectId,
+      ia1Marks,
+      ia2Marks,
+      ia3Marks,
+      finalIaMarks,
+      seeMarks,
+    } = req.body;
+
+    if (
+      !Number.isSafeInteger(Number(semesterSubjectId)) ||
+      Number(semesterSubjectId) <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid semester subject ID is required.",
+      });
+    }
+
+    const marks = {
+      ia1Marks,
+      ia2Marks,
+      ia3Marks,
+      finalIaMarks,
+      seeMarks,
+    };
+
+    for (const value of Object.values(marks)) {
+      if (
+        value !== undefined &&
+        value !== null &&
+        (typeof value !== "number" || !Number.isFinite(value) || value < 0)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Marks must be non-negative numbers or null.",
+        });
+      }
+    }
+
+    await saveSubjectAssessment({
+      semesterSubjectId: Number(semesterSubjectId),
+      ...marks,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Subject assessment saved successfully.",
+    });
+  } catch (error) {
+    console.error("Save subject assessment error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to save subject assessment.",
+    });
+  }
+}
+
+module.exports = {
+  saveStudentSubjectAssessment,
+};

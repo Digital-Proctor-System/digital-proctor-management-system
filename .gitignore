@@ -26,3 +26,9 @@ uploads/
 .DS_Store
 Thumbs.db
 desktop.ini
+# Local backend test files and student data
+backend/test-data/
+
+# Local database backups and draft exports
+database/backups/
+database/missing_tables_draft.sql

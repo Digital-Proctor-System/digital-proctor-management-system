@@ -1,0 +1,18 @@
+const express = require("express");
+
+const {
+  createStudentSemesterSubject,
+  updateStudentSemesterSubject,
+} = require("../controllers/adminStudentSemesterSubjectController");
+
+const { authenticateToken } = require("../middleware/authMiddleware");
+const { authorizeRoles } = require("../middleware/authorizeRoles");
+
+const router = express.Router();
+
+router.use(authenticateToken, authorizeRoles("admin"));
+
+router.post("/", createStudentSemesterSubject);
+router.put("/:semesterSubjectId", updateStudentSemesterSubject);
+
+module.exports = router;

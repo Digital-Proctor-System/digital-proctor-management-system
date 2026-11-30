@@ -1,0 +1,2 @@
+ALTER TABLE admins
+MODIFY COLUMN full_name VARCHAR(150) NULL;

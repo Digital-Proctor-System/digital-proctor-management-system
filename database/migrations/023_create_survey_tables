@@ -1,0 +1,157 @@
+-- 1. Survey templates: one template for each semester and survey stage.
+CREATE TABLE survey_templates (
+    survey_template_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    semester_number TINYINT UNSIGNED NOT NULL,
+    survey_stage ENUM(
+        'beginning',
+        'after_internal_1',
+        'after_internal_2',
+        'after_internal_3'
+    ) NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (survey_template_id),
+
+    UNIQUE KEY uq_survey_template_stage (
+        semester_number,
+        survey_stage
+    ),
+
+    CONSTRAINT chk_survey_template_semester
+        CHECK (semester_number BETWEEN 1 AND 8)
+);
+
+
+-- 2. Survey questions: configurable questions for each template.
+CREATE TABLE survey_questions (
+    survey_question_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    survey_template_id BIGINT UNSIGNED NOT NULL,
+    question_text TEXT NOT NULL,
+    question_order INT UNSIGNED NOT NULL,
+    is_required BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (survey_question_id),
+
+    UNIQUE KEY uq_survey_question_order (
+        survey_template_id,
+        question_order
+    ),
+
+    CONSTRAINT fk_survey_questions_template
+        FOREIGN KEY (survey_template_id)
+        REFERENCES survey_templates(survey_template_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT
+);
+
+
+-- 3. Survey availability: independently controlled by each Proctor group.
+CREATE TABLE survey_sessions (
+    survey_session_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    group_id BIGINT UNSIGNED NOT NULL,
+    survey_template_id BIGINT UNSIGNED NOT NULL,
+    is_open BOOLEAN NOT NULL DEFAULT FALSE,
+    opened_at DATETIME NULL,
+    closed_at DATETIME NULL,
+    opened_by_proctor_id BIGINT UNSIGNED NULL,
+    closed_by_proctor_id BIGINT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (survey_session_id),
+
+    UNIQUE KEY uq_survey_group_template (
+        group_id,
+        survey_template_id
+    ),
+
+    CONSTRAINT fk_survey_sessions_group
+        FOREIGN KEY (group_id)
+        REFERENCES proctor_groups(group_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_survey_sessions_template
+        FOREIGN KEY (survey_template_id)
+        REFERENCES survey_templates(survey_template_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_survey_sessions_opened_by
+        FOREIGN KEY (opened_by_proctor_id)
+        REFERENCES proctors(proctor_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_survey_sessions_closed_by
+        FOREIGN KEY (closed_by_proctor_id)
+        REFERENCES proctors(proctor_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT
+);
+
+
+-- 4. Student survey submissions.
+CREATE TABLE student_surveys (
+    student_survey_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    survey_session_id BIGINT UNSIGNED NOT NULL,
+    intake_student_id BIGINT UNSIGNED NOT NULL,
+    submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (student_survey_id),
+
+    UNIQUE KEY uq_student_survey_submission (
+        survey_session_id,
+        intake_student_id
+    ),
+
+    CONSTRAINT fk_student_surveys_session
+        FOREIGN KEY (survey_session_id)
+        REFERENCES survey_sessions(survey_session_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_student_surveys_intake_student
+        FOREIGN KEY (intake_student_id)
+        REFERENCES intake_students(intake_student_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT
+);
+
+
+-- 5. Individual answers submitted by students.
+CREATE TABLE student_survey_answers (
+    student_survey_answer_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    student_survey_id BIGINT UNSIGNED NOT NULL,
+    survey_question_id BIGINT UNSIGNED NOT NULL,
+    answer_text TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (student_survey_answer_id),
+
+    UNIQUE KEY uq_student_survey_answer (
+        student_survey_id,
+        survey_question_id
+    ),
+
+    CONSTRAINT fk_survey_answers_submission
+        FOREIGN KEY (student_survey_id)
+        REFERENCES student_surveys(student_survey_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_survey_answers_question
+        FOREIGN KEY (survey_question_id)
+        REFERENCES survey_questions(survey_question_id)
+        ON UPDATE RESTRICT
+        ON DELETE RESTRICT
+);

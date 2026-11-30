@@ -1,0 +1,98 @@
+const {
+  saveSubjectAttendance,
+} = require("../services/studentAcademicDetails/studentSubjectAttendanceService");
+
+// Save or update the latest attendance details for a subject.
+async function saveStudentSubjectAttendance(req, res) {
+  try {
+    const {
+      semesterSubjectId,
+      classesConducted,
+      classesAttended,
+      attendancePercentage,
+      updatedOn,
+    } = req.body;
+
+    if (
+      !Number.isSafeInteger(Number(semesterSubjectId)) ||
+      Number(semesterSubjectId) <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid semester subject ID is required.",
+      });
+    }
+
+    const attendance = {
+      classesConducted,
+      classesAttended,
+      attendancePercentage,
+      updatedOn,
+    };
+
+    if (
+      classesConducted != null &&
+      (!Number.isInteger(classesConducted) || classesConducted < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Classes conducted must be a non-negative whole number.",
+      });
+    }
+
+    if (
+      classesAttended != null &&
+      (!Number.isInteger(classesAttended) || classesAttended < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Classes attended must be a non-negative whole number.",
+      });
+    }
+
+    if (
+      classesConducted != null &&
+      classesAttended != null &&
+      classesAttended > classesConducted
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Classes attended cannot exceed classes conducted.",
+      });
+    }
+
+    if (
+      attendancePercentage != null &&
+      (typeof attendancePercentage !== "number" ||
+        !Number.isFinite(attendancePercentage) ||
+        attendancePercentage < 0 ||
+        attendancePercentage > 100)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Attendance percentage must be between 0 and 100.",
+      });
+    }
+
+    await saveSubjectAttendance({
+      semesterSubjectId: Number(semesterSubjectId),
+      ...attendance,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Subject attendance saved successfully.",
+    });
+  } catch (error) {
+    console.error("Save subject attendance error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to save subject attendance.",
+    });
+  }
+}
+
+module.exports = {
+  saveStudentSubjectAttendance,
+};
