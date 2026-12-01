@@ -41,10 +41,13 @@ const adminAnnouncementRoutes = require("./routes/adminAnnouncementRoutes");
 const proctorAnnouncementRoutes = require("./routes/proctorAnnouncementRoutes");
 const studentAnnouncementRoutes = require("./routes/studentAnnouncementRoutes");
 const adminAttendanceRoutes = require("./routes/adminAttendanceRoutes");
+const adminMarksRoutes = require("./routes/adminMarksRoutes");
 const studentAttendanceRoutes = require("./routes/studentAttendanceRoutes");
 const proctorAttendanceRoutes = require("./routes/proctorAttendanceRoutes");
+const proctorMarksRoutes = require("./routes/proctorMarksRoutes");
 const studentClubRoutes = require("./routes/studentClubRoutes");
 const proctorClubRoutes = require("./routes/proctorClubRoutes");
+const studentMarksRoutes = require("./routes/studentMarksRoutes");
 
 const app = express();
 
@@ -137,6 +140,13 @@ app.use(
   authorizeRoles("admin"),
   adminAttendanceRoutes
 );
+// Admin Marks Routes
+app.use(
+  "/api/admin/marks",
+  authenticateToken,
+  authorizeRoles("admin"),
+  adminMarksRoutes
+);
 // Student Attendance Routes
 app.use(
   "/api/student/attendance",
@@ -150,6 +160,13 @@ app.use(
   authenticateToken,
   authorizeRoles("proctor"),
   proctorAttendanceRoutes
+);
+// Proctor Marks Routes
+app.use(
+  "/api/proctor/marks",
+  authenticateToken,
+  authorizeRoles("proctor"),
+  proctorMarksRoutes
 );
 // Protect semester progression endpoints for authenticated Proctors.
 app.use(
@@ -269,6 +286,13 @@ app.use(
   authenticateToken,
   authorizeRoles("proctor"),
   proctorClubRoutes
+);
+// Student Marks Routes
+app.use(
+  "/api/student/marks",
+  authenticateToken,
+  authorizeRoles("student"),
+  studentMarksRoutes
 );
 
 app.get("/health", (req, res) => {
