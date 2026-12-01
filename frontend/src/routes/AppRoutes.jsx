@@ -2,11 +2,19 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import ProtectedRoute from "../components/ProtectedRoute";
 import { homePathForRole, useAuth } from "../context/AuthContext";
+import { navigationForRole } from "../navigation/roleNavigation";
 import LoginPage from "../pages/LoginPage";
+import PlaceholderPage from "../pages/PlaceholderPage";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import ProctorDashboard from "../pages/proctor/ProctorDashboard";
 import ProctorRegisterPage from "../pages/proctor/ProctorRegisterPage";
 import StudentDashboard from "../pages/student/StudentDashboard";
+
+const DASHBOARDS = {
+  admin: <AdminDashboard />,
+  proctor: <ProctorDashboard />,
+  student: <StudentDashboard />,
+};
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
@@ -26,11 +34,31 @@ function HomeRedirect() {
   return <Navigate to={homePathForRole(user.role)} replace />;
 }
 
-function RolePage({ allowedRole, children }) {
+function RoleLayout({ allowedRole }) {
   return (
     <ProtectedRoute allowedRole={allowedRole}>
-      <AppLayout>{children}</AppLayout>
+      <AppLayout />
     </ProtectedRoute>
+  );
+}
+
+function RoleRoutes({ role }) {
+  return (
+    <Route element={<RoleLayout allowedRole={role} />}>
+      {navigationForRole(role).map((item) => (
+        <Route
+          key={item.to}
+          path={item.to}
+          element={
+            item.placeholder ? (
+              <PlaceholderPage title={item.label} />
+            ) : (
+              DASHBOARDS[role]
+            )
+          }
+        />
+      ))}
+    </Route>
   );
 }
 
@@ -39,30 +67,9 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/proctor/register" element={<ProctorRegisterPage />} />
-      <Route
-        path="/admin"
-        element={
-          <RolePage allowedRole="admin">
-            <AdminDashboard />
-          </RolePage>
-        }
-      />
-      <Route
-        path="/proctor"
-        element={
-          <RolePage allowedRole="proctor">
-            <ProctorDashboard />
-          </RolePage>
-        }
-      />
-      <Route
-        path="/student"
-        element={
-          <RolePage allowedRole="student">
-            <StudentDashboard />
-          </RolePage>
-        }
-      />
+      {RoleRoutes({ role: "admin" })}
+      {RoleRoutes({ role: "proctor" })}
+      {RoleRoutes({ role: "student" })}
       <Route path="/" element={<HomeRedirect />} />
       <Route path="*" element={<HomeRedirect />} />
     </Routes>

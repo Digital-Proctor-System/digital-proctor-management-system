@@ -1,5 +1,9 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import {
+  navigationForRole,
+  pageTitleForPath,
+} from "../navigation/roleNavigation";
 
 const ROLE_LABELS = {
   admin: "Administrator",
@@ -9,7 +13,10 @@ const ROLE_LABELS = {
 
 function AppLayout({ children }) {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
   const roleLabel = ROLE_LABELS[user.role] || "User";
+  const pageTitle = pageTitleForPath(user.role, pathname);
+  const navigation = navigationForRole(user.role);
 
   return (
     <div className="app-shell">
@@ -19,10 +26,12 @@ function AppLayout({ children }) {
           <p className="brand-subtitle">Digital Proctor</p>
         </div>
 
-        <nav className="side-nav">
-          <NavLink to={`/${user.role}`} end>
-            Dashboard
-          </NavLink>
+        <nav className="side-nav" aria-label={`${roleLabel} navigation`}>
+          {navigation.map((item) => (
+            <NavLink key={item.to} to={item.to} end={Boolean(item.end)}>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
 
         <div className="sidebar-footer">
@@ -38,10 +47,10 @@ function AppLayout({ children }) {
         <header className="topbar">
           <div>
             <p className="eyebrow">{roleLabel}</p>
-            <h1>Dashboard</h1>
+            <h1>{pageTitle}</h1>
           </div>
         </header>
-        <main className="content">{children}</main>
+        <main className="content">{children ?? <Outlet />}</main>
       </div>
     </div>
   );
