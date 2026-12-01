@@ -2,6 +2,7 @@ const express = require("express");
 
 const {
   completeProfile,
+  getProfile,
 } = require("../controllers/proctorProfileController");
 
 const {
@@ -13,6 +14,14 @@ const {
 } = require("../middleware/authorizeRoles");
 
 const router = express.Router();
+
+// Retrieve the profile of the logged-in Proctor.
+router.get(
+  "/",
+  authenticateToken,
+  authorizeRoles("proctor"),
+  getProfile
+);
 
 // Complete the profile of the logged-in Proctor.
 router.post(

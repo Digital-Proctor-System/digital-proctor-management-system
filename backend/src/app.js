@@ -13,6 +13,7 @@ const { authorizeRoles } = require("./middleware/authorizeRoles");
 const adminProctorInvitationRoutes = require("./routes/adminProctorInvitationRoutes");
 const proctorRegistrationRoutes = require("./routes/proctorRegistrationRoutes");
 const proctorProfileRoutes = require("./routes/proctorProfileRoutes");
+const proctorGroupRoutes = require("./routes/proctorGroupRoutes");
 const adminProctorAllocationRoutes = require("./routes/adminProctorAllocationRoutes");
 const adminProctorHandoverRoutes = require("./routes/adminProctorHandoverRoutes");
 const studentPersonalDetailsRoutes = require("./routes/studentPersonalDetailsRoutes");
@@ -83,6 +84,13 @@ app.use(
 );
 // Protect Proctor profile endpoints.
 app.use("/api/proctor/profile", proctorProfileRoutes);
+// Protect Proctor group discovery endpoints.
+app.use(
+  "/api/proctor/groups",
+  authenticateToken,
+  authorizeRoles("proctor"),
+  proctorGroupRoutes
+);
 // Protect Proctor allocation endpoints for authenticated Admin users.
 app.use(
   "/api/admin/proctor-allocation",
