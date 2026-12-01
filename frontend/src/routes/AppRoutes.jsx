@@ -6,6 +6,7 @@ import { navigationForRole } from "../navigation/roleNavigation";
 import LoginPage from "../pages/LoginPage";
 import PlaceholderPage from "../pages/PlaceholderPage";
 import AdminDashboard from "../pages/admin/AdminDashboard";
+import AdminAttendancePage from "../pages/admin/AdminAttendancePage";
 import ProctorDashboard from "../pages/proctor/ProctorDashboard";
 import ProctorRegisterPage from "../pages/proctor/ProctorRegisterPage";
 import StudentDashboard from "../pages/student/StudentDashboard";
@@ -14,6 +15,10 @@ const DASHBOARDS = {
   admin: <AdminDashboard />,
   proctor: <ProctorDashboard />,
   student: <StudentDashboard />,
+};
+
+const ROUTE_ELEMENTS = {
+  "/admin/attendance": <AdminAttendancePage />,
 };
 
 function HomeRedirect() {
@@ -53,7 +58,7 @@ function RoleRoutes({ role }) {
             item.placeholder ? (
               <PlaceholderPage title={item.label} />
             ) : (
-              DASHBOARDS[role]
+              ROUTE_ELEMENTS[item.to] || DASHBOARDS[role]
             )
           }
         />
