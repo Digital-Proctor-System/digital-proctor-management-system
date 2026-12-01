@@ -10,7 +10,7 @@ export const navigationByRole = {
     { label: "Students", to: "/admin/students", placeholder: true },
     { label: "Attendance", to: "/admin/attendance" },
     { label: "Marks", to: "/admin/marks" },
-    { label: "Announcements", to: "/admin/announcements", placeholder: true },
+    { label: "Announcements", to: "/admin/announcements" },
   ],
   proctor: [
     { label: "Dashboard", to: "/proctor", end: true },
