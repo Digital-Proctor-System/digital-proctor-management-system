@@ -7,6 +7,7 @@ import LoginPage from "../pages/LoginPage";
 import PlaceholderPage from "../pages/PlaceholderPage";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import AdminAttendancePage from "../pages/admin/AdminAttendancePage";
+import AdminMarksPage from "../pages/admin/AdminMarksPage";
 import ProctorDashboard from "../pages/proctor/ProctorDashboard";
 import ProctorRegisterPage from "../pages/proctor/ProctorRegisterPage";
 import StudentDashboard from "../pages/student/StudentDashboard";
@@ -19,6 +20,7 @@ const DASHBOARDS = {
 
 const ROUTE_ELEMENTS = {
   "/admin/attendance": <AdminAttendancePage />,
+  "/admin/marks": <AdminMarksPage />,
 };
 
 function HomeRedirect() {
