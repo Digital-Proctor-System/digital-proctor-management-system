@@ -1,41 +1,23 @@
 import { useState } from "react";
 import { getErrorMessage } from "../../api/client";
 import { completeProctorProfile } from "../../api/proctorInvitationApi";
-import { useAuth } from "../../context/AuthContext";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_PATTERN = /^(?:\+91[- ]?)?[6-9]\d{9}$/;
 
-function profileStorageKey(userId) {
-  return `dpms-proctor-profile-completed:${userId}`;
-}
-
-function CompleteProfilePanel() {
-  const { user } = useAuth();
-  const storageKey = user?.userId ? profileStorageKey(user.userId) : "";
-
+// The dashboard decides whether this panel is shown, using profileCompleted
+// from GET /api/proctor/profile. After a save (or an "already completed"
+// reply) this panel only tells the dashboard to re-read the profile.
+function CompleteProfilePanel({ onProfileSaved }) {
   const [fullName, setFullName] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [completed, setCompleted] = useState(() => {
-    if (!storageKey) {
-      return false;
-    }
 
-    return window.localStorage.getItem(storageKey) === "true";
-  });
-  const [statusMessage, setStatusMessage] = useState(
-    "Your Proctor profile is already completed."
-  );
-  const [savedProfile, setSavedProfile] = useState(null);
-
-  function markCompleted() {
-    setCompleted(true);
-
-    if (storageKey) {
-      window.localStorage.setItem(storageKey, "true");
+  function notifySaved(message) {
+    if (typeof onProfileSaved === "function") {
+      onProfileSaved(message);
     }
   }
 
@@ -71,11 +53,9 @@ function CompleteProfilePanel() {
         email: cleanEmail,
       });
 
-      setSavedProfile(response.data?.data || { fullName: cleanName });
-      setStatusMessage(
+      notifySaved(
         response.data?.message || "Proctor profile completed successfully."
       );
-      markCompleted();
     } catch (requestError) {
       const message = getErrorMessage(
         requestError,
@@ -83,45 +63,14 @@ function CompleteProfilePanel() {
       );
 
       if (requestError?.response?.status === 409) {
-        setSavedProfile(null);
-        setStatusMessage(message);
-        markCompleted();
-        setError("");
-        setSubmitting(false);
-        return;
+        setError(message);
+        notifySaved(message);
+      } else {
+        setError(message);
       }
-
-      setError(message);
+    } finally {
       setSubmitting(false);
     }
-  }
-
-  if (completed) {
-    return (
-      <section className="panel">
-        <h2>Proctor profile</h2>
-        <p className="form-success">{statusMessage}</p>
-        {savedProfile?.fullName ? (
-          <dl className="detail-list">
-            <div>
-              <dt>Full name</dt>
-              <dd>{savedProfile.fullName}</dd>
-            </div>
-            <div>
-              <dt>Mobile number</dt>
-              <dd>{savedProfile.mobileNumber || "Not provided"}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>
-                {savedProfile.email ||
-                  "Unchanged. An invitation email already on the account is kept."}
-              </dd>
-            </div>
-          </dl>
-        ) : null}
-      </section>
-    );
   }
 
   return (
