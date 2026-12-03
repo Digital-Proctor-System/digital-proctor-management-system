@@ -1,7 +1,6 @@
 import apiClient from "./client";
 
-// The spreadsheet is sent as multipart field "file".
-// Clearing Content-Type lets the browser add the multipart boundary.
+// Preview one combined student spreadsheet.
 export function previewStudentImport(file) {
   const formData = new FormData();
   formData.append("file", file);
@@ -13,9 +12,36 @@ export function previewStudentImport(file) {
   });
 }
 
-export function finalizeStudentImport(academicYear, students) {
+// Preview multiple spreadsheets, one for each section.
+export function previewSectionStudentImports(files, sections) {
+  const formData = new FormData();
+
+  files.forEach((file) => {
+    formData.append("files", file);
+  });
+
+  formData.append("sections", JSON.stringify(sections));
+
+  return apiClient.post(
+    "/admin/student-import/preview-sections",
+    formData,
+    {
+      headers: {
+        "Content-Type": false,
+      },
+    }
+  );
+}
+
+// Finalize student registration and Proctor allocation together.
+export function finalizeStudentImport(
+  academicYear,
+  students,
+  allocations
+) {
   return apiClient.post("/admin/student-import/finalize", {
     academicYear,
     students,
+    allocations,
   });
 }

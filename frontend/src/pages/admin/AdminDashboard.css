@@ -71,3 +71,142 @@
 .admin-dashboard-card a:hover {
   text-decoration: underline;
 }
+
+/* Admin My Groups section */
+.admin-groups-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-groups-heading h2 {
+  margin: 0;
+}
+
+.admin-groups-heading p {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted, #6b7280);
+  font-size: 0.9rem;
+}
+
+.admin-groups-refresh {
+  color: var(--primary, #2563eb);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.admin-groups-refresh:hover {
+  text-decoration: underline;
+}
+
+.admin-groups-state {
+  padding: 22px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  color: var(--text-muted, #6b7280);
+}
+
+.admin-groups-state p {
+  margin: 0 0 12px;
+}
+
+.admin-groups-state a {
+  color: var(--primary, #2563eb);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.admin-group-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #111827);
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.admin-group-card:hover {
+  border-color: var(--primary, #2563eb);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+}
+
+.admin-group-card:focus-visible {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 3px;
+}
+
+.admin-group-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-group-card-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-group-card-heading span {
+  color: var(--primary, #2563eb);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-group-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.admin-group-card dl div {
+  min-width: 0;
+}
+
+.admin-group-card dt {
+  margin-bottom: 5px;
+  color: var(--text-muted, #6b7280);
+  font-size: 0.82rem;
+}
+
+.admin-group-card dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .admin-groups-heading {
+    align-items: flex-start;
+  }
+
+  .admin-group-card dl {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Keep registration-year cards at a natural width */
+.admin-dashboard .admin-groups-grid {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 340px), 340px)
+  );
+  justify-content: start;
+}

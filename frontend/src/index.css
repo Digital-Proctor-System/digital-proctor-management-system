@@ -330,6 +330,33 @@ textarea:focus {
   gap: 0.25rem;
 }
 
+.sidebar-profile-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.55rem;
+  border-radius: 10px;
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.sidebar-profile-link:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sidebar-profile-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.sidebar-profile-text {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
 .user-name {
   margin: 0;
   font-weight: 700;

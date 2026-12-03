@@ -88,6 +88,103 @@ async function completeProctorProfile(userId, profileData) {
   }
 }
 
+// Update the profile of an already registered Proctor.
+async function updateProctorProfile(userId, profileData) {
+  const fullName = String(profileData.fullName || "").trim();
+  const mobileNumber =
+    String(profileData.mobileNumber || "").trim() || null;
+  const email =
+    String(profileData.email || "").trim().toLowerCase() || null;
+
+  if (!fullName) {
+    const error = new Error("Full name is required.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    // Confirm that the account exists and belongs to a Proctor.
+    const [users] = await connection.execute(
+      `SELECT user_id, role
+       FROM users
+       WHERE user_id = ?
+       LIMIT 1
+       FOR UPDATE`,
+      [userId]
+    );
+
+    if (!users.length || users[0].role !== "proctor") {
+      const error = new Error("Proctor account not found.");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    // Confirm that the Proctor profile has already been completed.
+    const [profiles] = await connection.execute(
+      `SELECT proctor_id
+       FROM proctors
+       WHERE user_id = ?
+       LIMIT 1
+       FOR UPDATE`,
+      [userId]
+    );
+
+    if (!profiles.length) {
+      const error = new Error(
+        "Complete your Proctor profile before editing it."
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    // Update the account email.
+    // The users.email unique constraint prevents duplicate email addresses.
+    await connection.execute(
+      `UPDATE users
+       SET email = ?
+       WHERE user_id = ?`,
+      [email, userId]
+    );
+
+    // Update the Proctor's personal details.
+    await connection.execute(
+      `UPDATE proctors
+       SET full_name = ?,
+           mobile_number = ?
+       WHERE user_id = ?`,
+      [fullName, mobileNumber, userId]
+    );
+
+    await connection.commit();
+
+    return {
+      userId,
+      proctorId: profiles[0].proctor_id,
+      fullName,
+      mobileNumber,
+      email,
+    };
+  } catch (error) {
+    await connection.rollback();
+
+    if (error.code === "ER_DUP_ENTRY") {
+      const duplicateError = new Error(
+        "This email address is already associated with another account."
+      );
+      duplicateError.statusCode = 409;
+      throw duplicateError;
+    }
+
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 // Retrieve the Proctor ID using the authenticated user's ID.
 async function getProctorIdByUserId(userId) {
   const [rows] = await pool.execute(
@@ -300,6 +397,7 @@ async function getAssignedGroupStudents(userId, groupId) {
 
 module.exports = {
   completeProctorProfile,
+  updateProctorProfile,
   getProctorIdByUserId,
   getProctorProfile,
   getAssignedGroupsForProctor,

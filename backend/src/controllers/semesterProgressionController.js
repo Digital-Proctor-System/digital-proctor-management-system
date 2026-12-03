@@ -5,6 +5,7 @@ const {
 const {
   getEligibleGroupStudents,
   createSemesterCompletionBatch,
+  createSemesterCompletionBatches,
   getCompletionBatchDetails,
 } = require("../services/semesterProgression/semesterCompletionService");
 
@@ -78,6 +79,49 @@ async function submitSemesterCompletion(req, res) {
   }
 }
 
+// Submit semester progression across multiple assigned groups atomically.
+async function submitBulkSemesterCompletion(req, res) {
+  try {
+    const proctorId = await getProctorIdByUserId(req.user.userId);
+
+    if (!proctorId) {
+      return res.status(404).json({
+        success: false,
+        message: "Proctor profile not found.",
+      });
+    }
+
+    const { submissions } = req.body || {};
+
+    if (!Array.isArray(submissions) || submissions.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one group progression submission is required.",
+      });
+    }
+
+    const result = await createSemesterCompletionBatches({
+      proctorId,
+      submissions,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Semester progression submitted successfully.",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Bulk semester completion error:", error);
+
+    return res.status(error.statusCode || 400).json({
+      success: false,
+      message:
+        error.message ||
+        "Unable to submit semester progression.",
+    });
+  }
+}
+
 // Retrieve the details of a submitted completion batch.
 async function getSemesterCompletionDetails(req, res) {
   try {
@@ -109,5 +153,6 @@ async function getSemesterCompletionDetails(req, res) {
 module.exports = {
   getEligibleStudents,
   submitSemesterCompletion,
+  submitBulkSemesterCompletion,
   getSemesterCompletionDetails,
 };

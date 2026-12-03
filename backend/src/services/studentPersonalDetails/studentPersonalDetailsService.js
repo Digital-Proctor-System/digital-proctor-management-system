@@ -147,7 +147,8 @@ async function getStudentOfficialDetails(studentId) {
        s.parent_email,
        ist.section,
        i.academic_year,
-       ssp.current_semester_number
+       ssp.current_semester_number,
+       ist.intake_student_id
 
      FROM students s
 
@@ -200,6 +201,7 @@ async function getStudentOfficialDetails(studentId) {
     section: row.section,
     academicYear: row.academic_year,
     currentSemester: row.current_semester_number,
+    intakeStudentId: row.intake_student_id,
   };
 }
 

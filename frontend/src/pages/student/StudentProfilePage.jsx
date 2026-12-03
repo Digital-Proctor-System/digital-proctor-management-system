@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { getErrorMessage } from "../../api/client";
 import {
@@ -7,6 +8,8 @@ import {
   getMyAcademicDetails,
 } from "../../api/studentProfileApi";
 import "./StudentProfilePage.css";
+import ProfilePhotoPanel from "../../components/ProfilePhotoPanel";
+import ChangePasswordPanel from "../../components/ChangePasswordPanel";
 
 const PERSONAL_GROUPS = [
   {
@@ -177,6 +180,30 @@ function formatMark(value) {
   return String(value);
 }
 
+function formatAttendanceValue(value) {
+  if (value === null || value === undefined || String(value).trim() === "") {
+    return "—";
+  }
+
+  return String(value);
+}
+
+function getAttendanceStatus(attendance) {
+  const percentage = attendance?.attendancePercentage;
+
+  if (percentage === null || percentage === undefined || percentage === "") {
+    return "Not uploaded";
+  }
+
+  const numericPercentage = Number(percentage);
+
+  if (!Number.isFinite(numericPercentage)) {
+    return "Not available";
+  }
+
+  return numericPercentage < 75 ? "Below 75%" : "Satisfactory";
+}
+
 function OfficialDetailsPanel({ details }) {
   const fields = [
     { label: "USN", value: details.usn },
@@ -214,118 +241,196 @@ function OfficialDetailsPanel({ details }) {
   );
 }
 
-function AcademicDetailsPanel({ records }) {
-  if (records.length === 0) {
+function AcademicDetailsPanel({ record, currentSemester }) {
+  if (!currentSemester) {
     return (
       <section className="panel student-profile-section">
         <h2>Academic Details</h2>
-        <p>No academic semester records are available yet.</p>
+        <p>Your current semester has not been configured yet.</p>
       </section>
     );
   }
 
+  if (!record) {
+    return (
+      <section className="panel student-profile-section">
+        <h2>Academic Details</h2>
+        <p>
+          No academic record is available for Semester {currentSemester} yet.
+        </p>
+      </section>
+    );
+  }
+
+  const subjects = Array.isArray(record.subjects) ? record.subjects : [];
+
   return (
     <section className="panel student-profile-section">
       <h2>Academic Details</h2>
-      <p>Semester-wise academic records and assessment information.</p>
+      <p>
+        Your current academic portfolio — Semester {currentSemester}.
+      </p>
 
       <div className="student-profile-academic-list">
-        {records.map((record) => {
-          const subjects = Array.isArray(record.subjects)
-            ? record.subjects
-            : [];
+        {/* Semester information card */}
+        <article className="student-profile-academic-card">
+          <div className="student-profile-academic-heading">
+            <div>
+              <h3>Semester {record.semesterNumber}</h3>
+              <p className="field-hint">
+                Registration year: {displayValue(record.academicYear)}
+              </p>
+            </div>
 
-          return (
-            <article
-              className="student-profile-academic-card"
-              key={record.semesterRecordId}
-            >
-              <div className="student-profile-academic-heading">
-                <div>
-                  <h3>Semester {record.semesterNumber}</h3>
-                  <p className="field-hint">
-                    Registration year: {displayValue(record.academicYear)}
-                  </p>
-                </div>
+            <div className="student-profile-attempt">
+              <span
+                className={
+                  record.attemptType === "regular"
+                    ? "badge badge-valid"
+                    : "badge badge-warning"
+                }
+              >
+                {displayValue(record.attemptType)}
+              </span>
+              <span>Attempt {record.attemptNumber}</span>
+            </div>
+          </div>
 
-                <div className="student-profile-attempt">
-                  <span
-                    className={
-                      record.attemptType === "regular"
-                        ? "badge badge-valid"
-                        : "badge badge-warning"
-                    }
-                  >
-                    {displayValue(record.attemptType)}
-                  </span>
-                  <span>Attempt {record.attemptNumber}</span>
-                </div>
-              </div>
+          <dl className="student-profile-details-grid student-profile-academic-meta">
+            <div>
+              <dt>Commencement date</dt>
+              <dd>{formatDate(record.commencementDate)}</dd>
+            </div>
+            <div>
+              <dt>Completion date</dt>
+              <dd>{formatDate(record.completionDate)}</dd>
+            </div>
+            <div>
+              <dt>CGPA</dt>
+              <dd>{displayValue(record.cgpa)}</dd>
+            </div>
+            <div>
+              <dt>Semester remarks</dt>
+              <dd>{displayValue(record.remarks)}</dd>
+            </div>
+          </dl>
+        </article>
 
-              <dl className="student-profile-details-grid student-profile-academic-meta">
-                <div>
-                  <dt>Commencement date</dt>
-                  <dd>{formatDate(record.commencementDate)}</dd>
-                </div>
-                <div>
-                  <dt>Completion date</dt>
-                  <dd>{formatDate(record.completionDate)}</dd>
-                </div>
-                <div>
-                  <dt>CGPA</dt>
-                  <dd>{displayValue(record.cgpa)}</dd>
-                </div>
-                <div>
-                  <dt>Semester remarks</dt>
-                  <dd>{displayValue(record.remarks)}</dd>
-                </div>
-              </dl>
+        {subjects.length === 0 ? (
+          <p className="student-profile-empty-note">
+            No subjects have been recorded for this semester yet.
+          </p>
+        ) : (
+          <>
+            {/* Separate Marks Details card */}
+            <article className="student-profile-academic-card">
+              <h3>Marks Details</h3>
 
-              {subjects.length === 0 ? (
-                <p className="student-profile-empty-note">
-                  No subjects have been recorded for this semester attempt.
-                </p>
-              ) : (
-                <div className="table-wrap">
-                  <table
-                    className="data-table"
-                    aria-label={`Semester ${record.semesterNumber} academic details`}
-                  >
-                    <thead>
-                      <tr>
-                        <th scope="col">Subject code</th>
-                        <th scope="col">Subject</th>
-                        <th scope="col">IA1</th>
-                        <th scope="col">IA2</th>
-                        <th scope="col">IA3</th>
-                        <th scope="col">SEE</th>
-                        <th scope="col">Attendance</th>
+              <div className="table-wrap">
+                <table
+                  className="data-table"
+                  aria-label={`Semester ${record.semesterNumber} marks details`}
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">Subject code</th>
+                      <th scope="col">Subject</th>
+                      <th scope="col">IA1</th>
+                      <th scope="col">IA2</th>
+                      <th scope="col">IA3</th>
+                      <th scope="col">SEE</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {subjects.map((subject) => (
+                      <tr key={subject.semesterSubjectId}>
+                        <td>{subject.subjectCode}</td>
+                        <td>{subject.subjectName}</td>
+                        <td>{formatMark(subject.assessments?.ia1Marks)}</td>
+                        <td>{formatMark(subject.assessments?.ia2Marks)}</td>
+                        <td>{formatMark(subject.assessments?.ia3Marks)}</td>
+                        <td>{formatMark(subject.assessments?.seeMarks)}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {subjects.map((subject) => (
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            {/* Separate Attendance Details card */}
+            <article className="student-profile-academic-card">
+              <h3>Attendance Details</h3>
+
+              <div className="table-wrap">
+                <table
+                  className="data-table"
+                  aria-label={`Semester ${record.semesterNumber} attendance details`}
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col">Subject code</th>
+                      <th scope="col">Subject</th>
+                      <th scope="col">Classes conducted</th>
+                      <th scope="col">Classes attended</th>
+                      <th scope="col">Attendance</th>
+                      <th scope="col">As on</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {subjects.map((subject, index) => {
+                      const attendance = subject.attendance || {};
+                      const status = getAttendanceStatus(attendance);
+
+                      const statusClass =
+                        status === "Satisfactory"
+                          ? "badge badge-valid"
+                          : status === "Below 75%"
+                            ? "badge badge-warning"
+                            : "badge";
+
+                      return (
                         <tr key={subject.semesterSubjectId}>
+                          <td>{index + 1}</td>
                           <td>{subject.subjectCode}</td>
                           <td>{subject.subjectName}</td>
-                          <td>{formatMark(subject.assessments?.ia1Marks)}</td>
-                          <td>{formatMark(subject.assessments?.ia2Marks)}</td>
-                          <td>{formatMark(subject.assessments?.ia3Marks)}</td>
-                          <td>{formatMark(subject.assessments?.seeMarks)}</td>
                           <td>
-                            {subject.attendance?.attendancePercentage !== null &&
-                            subject.attendance?.attendancePercentage !== undefined
-                              ? `${subject.attendance.attendancePercentage}%`
+                            {formatAttendanceValue(
+                              attendance.classesConducted
+                            )}
+                          </td>
+                          <td>
+                            {formatAttendanceValue(
+                              attendance.classesAttended
+                            )}
+                          </td>
+                          <td>
+                            {attendance.attendancePercentage !== null &&
+                            attendance.attendancePercentage !== undefined &&
+                            attendance.attendancePercentage !== ""
+                              ? `${attendance.attendancePercentage}%`
                               : "Not uploaded"}
                           </td>
+                          <td>
+                            {attendance.updatedOn
+                              ? formatDate(attendance.updatedOn)
+                              : "Not uploaded"}
+                          </td>
+                          <td>
+                            <span className={statusClass}>{status}</span>
+                          </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </article>
-          );
-        })}
+          </>
+        )}
       </div>
     </section>
   );
@@ -423,7 +528,7 @@ function StudentProfilePage() {
     status: "loading",
     officialDetails: null,
     personalDetails: {},
-    academicRecords: [],
+    academicRecord: null,
     message: "",
   });
 
@@ -441,7 +546,7 @@ function StudentProfilePage() {
         status: "loading",
         officialDetails: null,
         personalDetails: {},
-        academicRecords: [],
+        academicRecord: null,
         message: "",
       });
 
@@ -458,14 +563,32 @@ function StudentProfilePage() {
 
         const officialDetails = officialResponse.data?.data;
         const personalData = personalResponse.data?.data;
-        const academicRecords = academicResponse.data?.data;
+        const allAcademicRecords = academicResponse.data?.data;
 
-        if (
-          !officialDetails ||
-          !Array.isArray(academicRecords)
-        ) {
+        if (!officialDetails || !Array.isArray(allAcademicRecords)) {
           throw new Error("Unexpected Student profile response.");
         }
+
+        const currentSemester = Number(officialDetails.currentSemester);
+        const intakeStudentId = Number(officialDetails.intakeStudentId);
+
+        // Only consider records belonging to the student's active intake
+        // and currently assigned semester.
+        const currentSemesterRecords = allAcademicRecords.filter(
+          (record) =>
+            Number(record.intakeStudentId) === intakeStudentId &&
+            Number(record.semesterNumber) === currentSemester
+        );
+
+        // If multiple attempts exist, display only the latest attempt.
+        const currentAcademicRecord =
+          currentSemesterRecords.length > 0
+            ? currentSemesterRecords.reduce((latest, record) =>
+                Number(record.attemptNumber) > Number(latest.attemptNumber)
+                  ? record
+                  : latest
+              )
+            : null;
 
         const formattedPersonalDetails =
           createEmptyPersonalDetails(personalData || {});
@@ -477,7 +600,7 @@ function StudentProfilePage() {
             status: "ready",
             officialDetails,
             personalDetails: formattedPersonalDetails,
-            academicRecords,
+            academicRecord: currentAcademicRecord,
             message: "",
           });
         }
@@ -487,7 +610,7 @@ function StudentProfilePage() {
             status: "error",
             officialDetails: null,
             personalDetails: {},
-            academicRecords: [],
+            academicRecord: null,
             message: getErrorMessage(
               error,
               "Unable to load your Student profile."
@@ -565,8 +688,8 @@ function StudentProfilePage() {
           <div>
             <h2>My Profile</h2>
             <p>
-              View your official college information, academic history and
-              personal details.
+              View your official college information, current academic details
+              and personal information.
             </p>
           </div>
 
@@ -598,9 +721,14 @@ function StudentProfilePage() {
 
       {profileState.status === "ready" ? (
         <>
+          <ProfilePhotoPanel />
+
           <OfficialDetailsPanel details={profileState.officialDetails} />
 
-          <AcademicDetailsPanel records={profileState.academicRecords} />
+          <AcademicDetailsPanel
+            record={profileState.academicRecord}
+            currentSemester={profileState.officialDetails.currentSemester}
+          />
 
           <PersonalDetailsForm
             details={personalDetails}
@@ -610,6 +738,8 @@ function StudentProfilePage() {
             saveMessage={saveMessage}
             saveError={saveError}
           />
+
+          <ChangePasswordPanel />
         </>
       ) : null}
     </div>

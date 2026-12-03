@@ -14,6 +14,7 @@ async function getAdminProfile(userId) {
        a.admin_id,
        a.user_id,
        a.full_name,
+       a.mobile_number,
        u.username,
        u.email
      FROM admins a
@@ -32,6 +33,7 @@ async function getAdminProfile(userId) {
     adminId: rows[0].admin_id,
     userId: rows[0].user_id,
     fullName: rows[0].full_name,
+    mobileNumber: rows[0].mobile_number,
     username: rows[0].username,
     email: rows[0].email,
   };
@@ -64,6 +66,28 @@ async function updateAdminProfile(userId, data) {
   ) {
     throw createError("A valid email address is required.");
   }
+
+  const mobileNumber =
+    typeof data.mobileNumber === "string"
+      ? data.mobileNumber.trim()
+      : "";
+
+  if (
+    data.mobileNumber !== undefined &&
+    data.mobileNumber !== null &&
+    typeof data.mobileNumber !== "string"
+  ) {
+    throw createError("Please provide a valid mobile number.");
+  }
+
+  if (
+    mobileNumber &&
+    !/^(?:\+91[- ]?)?[6-9]\d{9}$/.test(mobileNumber)
+  ) {
+    throw createError("Please provide a valid Indian mobile number.");
+  }
+
+  const cleanMobileNumber = mobileNumber || null;
 
   const connection = await pool.getConnection();
 
@@ -100,9 +124,10 @@ async function updateAdminProfile(userId, data) {
 
     await connection.execute(
       `UPDATE admins
-       SET full_name = ?
-       WHERE user_id = ?`,
-      [fullName, userId]
+      SET full_name = ?,
+          mobile_number = ?
+      WHERE user_id = ?`,
+      [fullName, cleanMobileNumber, userId]
     );
 
     await connection.execute(

@@ -7,28 +7,7 @@ import {
 } from "../../api/proctorApi";
 import CompleteProfilePanel from "./CompleteProfilePanel";
 import "./ProctorDashboard.css";
-
-function ProfileSummary({ profile }) {
-  return (
-    <section className="panel">
-      <h2>Proctor profile</h2>
-      <dl className="detail-list">
-        <div>
-          <dt>Full name</dt>
-          <dd>{profile.fullName || "Not provided"}</dd>
-        </div>
-        <div>
-          <dt>Email</dt>
-          <dd>{profile.email || "Not provided"}</dd>
-        </div>
-        <div>
-          <dt>Mobile number</dt>
-          <dd>{profile.mobileNumber || "Not provided"}</dd>
-        </div>
-      </dl>
-    </section>
-  );
-}
+import ProctorSemesterUpdatePanel from "./ProctorSemesterUpdatePanel";
 
 function GroupsPanel({
   groupsState,
@@ -345,6 +324,15 @@ function ProctorDashboard() {
     setGroupsReload((count) => count + 1);
   }
 
+  function handleProgressionApplied() {
+    // Refresh current semester information without clearing group selection.
+    setGroupsReload((count) => count + 1);
+
+    if (selectedGroupId !== null) {
+      setStudentsReload((count) => count + 1);
+    }
+  }
+
   function handleSelectGroup(groupId) {
     if (groupId === selectedGroupId) {
       return;
@@ -407,8 +395,6 @@ function ProctorDashboard() {
         </p>
       ) : null}
 
-      <ProfileSummary profile={profile} />
-
       <GroupsPanel
         groupsState={groupsState}
         selectedGroupId={selectedGroupId}
@@ -421,6 +407,14 @@ function ProctorDashboard() {
           group={selectedGroup}
           studentsState={studentsState}
           onRetry={handleRetryStudents}
+        />
+      ) : null}
+
+      {groupsState.status === "ready" &&
+      groupsState.groups.length > 0 ? (
+        <ProctorSemesterUpdatePanel
+          groups={groupsState.groups}
+          onProgressionApplied={handleProgressionApplied}
         />
       ) : null}
     </div>

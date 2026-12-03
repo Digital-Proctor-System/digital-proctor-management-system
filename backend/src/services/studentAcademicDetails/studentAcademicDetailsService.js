@@ -1,3 +1,4 @@
+
 const pool = require("../../config/database");
 
 // Retrieve all semester attempts and their associated academic details.
@@ -28,10 +29,17 @@ async function getStudentAcademicDetails(studentId) {
         asa.final_ia_marks,
         asa.see_marks,
 
-        saa.classes_conducted,
-        saa.classes_attended,
-        saa.attendance_percentage,
-        saa.updated_on AS attendance_updated_on
+        sa.classes_conducted,
+        sa.classes_attended,
+        CASE
+          WHEN sa.classes_conducted > 0 THEN
+            ROUND(
+              (sa.classes_attended * 100.0) / sa.classes_conducted,
+              2
+            )
+          ELSE NULL
+        END AS attendance_percentage,
+        sa.attendance_as_on_date AS attendance_updated_on
 
      FROM intake_students ist
 
@@ -47,8 +55,10 @@ async function getStudentAcademicDetails(studentId) {
      LEFT JOIN student_subject_assessments asa
         ON asa.semester_subject_id = ss.semester_subject_id
 
-     LEFT JOIN student_subject_attendance saa
-        ON saa.semester_subject_id = ss.semester_subject_id
+     LEFT JOIN student_attendance sa
+        ON sa.semester_record_id = sr.semester_record_id
+        AND sa.intake_student_id = ist.intake_student_id
+        AND sa.subject_code = ss.subject_code
 
      WHERE ist.student_id = ?
 

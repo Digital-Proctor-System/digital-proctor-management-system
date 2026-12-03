@@ -5,9 +5,6 @@ import axios from "axios";
 const apiClient = axios.create({
   baseURL: "/api",
   withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 // Read the message the backend already returns, when it has one.

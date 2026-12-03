@@ -27,6 +27,11 @@ export function homePathForRole(role) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profilePhotoRevision, setProfilePhotoRevision] = useState(0);
+
+  function refreshProfilePhoto() {
+    setProfilePhotoRevision((current) => current + 1);
+  }
 
   useEffect(() => {
     let ignore = false;
@@ -86,6 +91,8 @@ export function AuthProvider({ children }) {
     loading,
     login,
     logout,
+    profilePhotoRevision,
+    refreshProfilePhoto,
   };
 
   return (

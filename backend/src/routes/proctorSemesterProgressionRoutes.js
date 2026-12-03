@@ -3,6 +3,7 @@ const express = require("express");
 const {
   getEligibleStudents,
   submitSemesterCompletion,
+  submitBulkSemesterCompletion,
   getSemesterCompletionDetails,
 } = require("../controllers/semesterProgressionController");
 
@@ -18,6 +19,12 @@ router.get(
 router.post(
   "/completion",
   submitSemesterCompletion
+);
+
+// Submit semester progression across multiple assigned groups atomically.
+router.post(
+  "/completion/bulk",
+  submitBulkSemesterCompletion
 );
 
 // Get details of a submitted completion batch.

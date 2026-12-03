@@ -1,5 +1,9 @@
 const pool = require("../../config/database");
 
+const {
+  createProctorGroups,
+} = require("./createProctorGroups");
+
 function createError(message, statusCode = 400) {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -76,7 +80,11 @@ async function allocateProctors({
   allocations,
   adminUserId,
 }) {
-  if (!academicYear || !Array.isArray(allocations) || allocations.length === 0) {
+  if (
+    !academicYear ||
+    !Array.isArray(allocations) ||
+    allocations.length === 0
+  ) {
     throw createError(
       "Academic year and section-wise Proctor selections are required."
     );
@@ -87,7 +95,7 @@ async function allocateProctors({
   try {
     await connection.beginTransaction();
 
-    // Lock the intake so two allocation requests cannot run together.
+    // Lock the intake so concurrent allocation requests cannot run together.
     const [intakes] = await connection.execute(
       `SELECT intake_id, status
        FROM intakes
@@ -111,7 +119,7 @@ async function allocateProctors({
       );
     }
 
-    // Find the Admin's database ID for authorization records.
+    // Find the Admin's database ID.
     const [admins] = await connection.execute(
       `SELECT admin_id
        FROM admins
@@ -125,7 +133,7 @@ async function allocateProctors({
 
     const adminId = admins[0].admin_id;
 
-    // Prevent the same intake from being allocated more than once.
+    // Prevent allocating an intake more than once.
     const [existingGroups] = await connection.execute(
       `SELECT group_id
        FROM proctor_groups
@@ -140,187 +148,21 @@ async function allocateProctors({
       );
     }
 
-    // Retrieve all students in this intake, sorted by section and USN.
-    const [students] = await connection.execute(
-      `SELECT
-         ist.student_id,
-         ist.section,
-         s.usn
-       FROM intake_students ist
-       INNER JOIN students s ON s.student_id = ist.student_id
-       WHERE ist.intake_id = ?
-       ORDER BY ist.section, s.usn
-       FOR UPDATE`,
-      [intake.intake_id]
-    );
-
-    if (students.length === 0) {
-      throw createError("No students are registered in this intake.");
-    }
-
-    // Build the sections and their students.
-    const studentsBySection = new Map();
-
-    for (const student of students) {
-      const sectionKey = normalizeSection(student.section);
-
-      if (!studentsBySection.has(sectionKey)) {
-        studentsBySection.set(sectionKey, {
-          section: student.section,
-          students: [],
-        });
-      }
-
-      studentsBySection.get(sectionKey).students.push(student);
-    }
-
-    // Validate section selections.
-    const allocationsBySection = new Map();
-    const selectedProctorIds = new Set();
-
-    for (const allocation of allocations) {
-      const sectionKey = normalizeSection(allocation.section);
-
-      if (
-        !sectionKey ||
-        !studentsBySection.has(sectionKey) ||
-        allocationsBySection.has(sectionKey)
-      ) {
-        throw createError(
-          "Invalid or repeated section in the Proctor selections."
-        );
-      }
-
-      if (
-        !Array.isArray(allocation.proctorIds) ||
-        allocation.proctorIds.length === 0
-      ) {
-        throw createError(
-          `Select at least one Proctor for section ${allocation.section}.`
-        );
-      }
-
-      for (const proctorId of allocation.proctorIds) {
-        const id = String(proctorId);
-
-        if (!/^\d+$/.test(id) || id === "0") {
-          throw createError("Invalid Proctor selection.");
-        }
-
-        if (selectedProctorIds.has(id)) {
-          throw createError(
-            "A Proctor cannot be assigned to more than one section in the same registration year."
-          );
-        }
-
-        selectedProctorIds.add(id);
-      }
-
-      allocationsBySection.set(sectionKey, allocation.proctorIds);
-    }
-
-    // Every section in the intake must have a Proctor selection.
-    for (const [sectionKey, sectionData] of studentsBySection) {
-      if (!allocationsBySection.has(sectionKey)) {
-        throw createError(
-          `Proctor selection is missing for section ${sectionData.section}.`
-        );
-      }
-    }
-
-    // Confirm that every selected Proctor has an active Proctor account.
-    const proctorIds = [...selectedProctorIds];
-    const placeholders = proctorIds.map(() => "?").join(", ");
-
-    const [activeProctors] = await connection.execute(
-      `SELECT p.proctor_id
-       FROM proctors p
-       INNER JOIN users u ON u.user_id = p.user_id
-       WHERE p.proctor_id IN (${placeholders})
-         AND u.role = 'proctor'
-         AND u.account_status = 'active'
-       FOR UPDATE`,
-      proctorIds
-    );
-
-    if (activeProctors.length !== proctorIds.length) {
-      throw createError(
-        "One or more selected Proctors are unavailable or inactive."
-      );
-    }
-
-    const createdGroups = [];
-
-    // Create groups and distribute students section by section.
-    for (const [sectionKey, sectionData] of studentsBySection) {
-      const section = sectionData.section;
-      const sectionStudents = sectionData.students;
-      const sectionProctors = allocationsBySection.get(sectionKey);
-
-      const baseSize = Math.floor(
-        sectionStudents.length / sectionProctors.length
-      );
-
-      const remainder =
-        sectionStudents.length % sectionProctors.length;
-
-      let studentIndex = 0;
-
-      for (let i = 0; i < sectionProctors.length; i++) {
-        const groupNumber = i + 1;
-        const groupName = `${section}-${groupNumber}`;
-
-        const groupSize = baseSize + (i < remainder ? 1 : 0);
-
-        // Create the group.
-        const [groupResult] = await connection.execute(
-          `INSERT INTO proctor_groups
-             (intake_id, section, group_name)
-           VALUES (?, ?, ?)`,
-          [intake.intake_id, section, groupName]
-        );
-
-        const groupId = groupResult.insertId;
-        const proctorId = sectionProctors[i];
-
-        // Assign the selected Proctor to this group.
-        await connection.execute(
-          `INSERT INTO proctor_group_assignments
-             (group_id, proctor_id, start_date, authorized_by_admin_id)
-           VALUES (?, ?, CURRENT_DATE, ?)`,
-          [groupId, proctorId, adminId]
-        );
-
-        // Add the students assigned to this group.
-        for (let j = 0; j < groupSize; j++) {
-          const student = sectionStudents[studentIndex++];
-
-          await connection.execute(
-            `INSERT INTO group_memberships
-               (group_id, student_id, start_date, authorized_by_admin_id)
-             VALUES (?, ?, CURRENT_DATE, ?)`,
-            [groupId, student.student_id, adminId]
-          );
-        }
-
-        createdGroups.push({
-          groupId,
-          groupName,
-          section,
-          proctorId,
-          studentCount: groupSize,
-        });
-      }
-    }
+    // Reuse the common group-creation implementation.
+    const result = await createProctorGroups({
+      connection,
+      intakeId: intake.intake_id,
+      adminId,
+      allocations,
+    });
 
     await connection.commit();
 
     return {
-      message: "Proctor groups and student allocations created successfully.",
+      message:
+        "Proctor groups and student allocations created successfully.",
       academicYear,
-      totalGroups: createdGroups.length,
-      totalStudents: students.length,
-      groups: createdGroups,
+      ...result,
     };
   } catch (error) {
     await connection.rollback();
@@ -399,6 +241,133 @@ async function getSavedAllocations(academicYear) {
   }
 }
 
+// Retrieve all current Proctor groups across finalized registration years.
+async function getAdminGroupDashboardSummary() {
+  const [groups] = await pool.execute(
+    `SELECT
+       pg.group_id,
+       pg.group_name,
+       pg.section,
+       i.intake_id,
+       i.academic_year,
+       p.proctor_id,
+       p.full_name AS proctor_name,
+       COUNT(DISTINCT CASE
+         WHEN gm.membership_id IS NOT NULL
+           AND ist.intake_student_id IS NOT NULL
+         THEN gm.student_id
+       END) AS student_count
+     FROM proctor_groups pg
+     INNER JOIN intakes i
+       ON i.intake_id = pg.intake_id
+       AND i.status = 'finalized'
+     LEFT JOIN proctor_group_assignments pga
+       ON pga.group_id = pg.group_id
+       AND pga.end_date IS NULL
+       AND pga.start_date <= CURRENT_DATE
+     LEFT JOIN proctors p
+       ON p.proctor_id = pga.proctor_id
+     LEFT JOIN group_memberships gm
+       ON gm.group_id = pg.group_id
+       AND gm.end_date IS NULL
+     LEFT JOIN intake_students ist
+       ON ist.student_id = gm.student_id
+       AND ist.intake_id = pg.intake_id
+     GROUP BY
+       pg.group_id,
+       pg.group_name,
+       pg.section,
+       i.intake_id,
+       i.academic_year,
+       p.proctor_id,
+       p.full_name
+     ORDER BY
+       i.academic_year DESC,
+       pg.section ASC,
+       pg.group_name ASC`
+  );
+
+  return {
+    totalGroups: groups.length,
+    totalStudents: groups.reduce(
+      (total, group) => total + Number(group.student_count),
+      0
+    ),
+    groups,
+  };
+}
+
+// Retrieve the details and active students of one Admin-visible Proctor group.
+async function getAdminGroupDetails(groupId) {
+  const [groups] = await pool.execute(
+    `SELECT
+       pg.group_id,
+       pg.group_name,
+       pg.section,
+       i.intake_id,
+       i.academic_year,
+       p.proctor_id,
+       p.full_name AS proctor_name
+     FROM proctor_groups pg
+     INNER JOIN intakes i
+       ON i.intake_id = pg.intake_id
+       AND i.status = 'finalized'
+     LEFT JOIN proctor_group_assignments pga
+       ON pga.group_id = pg.group_id
+       AND pga.end_date IS NULL
+       AND pga.start_date <= CURRENT_DATE
+     LEFT JOIN proctors p
+       ON p.proctor_id = pga.proctor_id
+     WHERE pg.group_id = ?
+     LIMIT 1`,
+    [groupId]
+  );
+
+  if (groups.length === 0) {
+    throw createError("Proctor group not found.", 404);
+  }
+
+  const group = groups[0];
+
+  const [students] = await pool.execute(
+    `SELECT
+       s.student_id,
+       ist.intake_student_id,
+       s.usn,
+       s.full_name,
+       ist.section
+     FROM group_memberships gm
+     INNER JOIN students s
+       ON s.student_id = gm.student_id
+     INNER JOIN intake_students ist
+       ON ist.student_id = gm.student_id
+       AND ist.intake_id = ?
+     WHERE gm.group_id = ?
+       AND gm.end_date IS NULL
+     ORDER BY s.usn ASC`,
+    [group.intake_id, groupId]
+  );
+
+  return {
+    group: {
+      groupId: group.group_id,
+      groupName: group.group_name,
+      intakeId: group.intake_id,
+      academicYear: group.academic_year,
+      section: group.section,
+      proctorId: group.proctor_id || null,
+      proctorName: group.proctor_name || null,
+      totalStudents: students.length,
+    },
+    students: students.map((student) => ({
+      studentId: student.student_id,
+      intakeStudentId: student.intake_student_id,
+      usn: student.usn,
+      fullName: student.full_name || null,
+      section: student.section,
+    })),
+  };
+}
 
 // Retrieve finalized registration years and their semester-wise student counts.
 async function getFinalizedRegistrationYears() {
@@ -471,4 +440,6 @@ module.exports = {
   allocateProctors,
   getSavedAllocations,
   getFinalizedRegistrationYears,
+  getAdminGroupDashboardSummary,
+  getAdminGroupDetails,
 };

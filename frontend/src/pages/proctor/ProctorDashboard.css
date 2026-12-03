@@ -88,3 +88,234 @@
 .proctor-student-summary {
   margin: 0.25rem 0 0;
 }
+
+/* Semester management */
+.proctor-semester-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.proctor-semester-panel > h2 {
+  margin: 0;
+}
+
+.proctor-semester-intro {
+  margin: -0.75rem 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.proctor-semester-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.proctor-semester-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 220px;
+}
+
+.proctor-semester-control label {
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+
+.proctor-semester-control select {
+  min-height: 42px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font: inherit;
+}
+
+.proctor-semester-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.proctor-semester-group-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfd;
+}
+
+.proctor-semester-group-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.proctor-semester-group-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.proctor-semester-group-heading p {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.proctor-semester-student-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.proctor-semester-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.proctor-semester-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.proctor-semester-table th,
+.proctor-semester-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.proctor-semester-table th {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.proctor-semester-table td {
+  font-size: 0.9rem;
+}
+
+.proctor-semester-table select,
+.proctor-semester-table input {
+  width: 100%;
+  min-width: 150px;
+  min-height: 38px;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font: inherit;
+}
+
+.proctor-semester-table select:focus,
+.proctor-semester-table input:focus {
+  outline: 2px solid rgba(31, 75, 115, 0.25);
+  border-color: var(--brand);
+}
+
+.proctor-semester-table .proctor-semester-remarks {
+  min-width: 180px;
+}
+
+.proctor-semester-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.proctor-semester-review {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.proctor-semester-review h3 {
+  margin: 0;
+}
+
+.proctor-semester-review-summary {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fbfcfd;
+}
+
+.proctor-semester-review-summary p {
+  margin: 0.25rem 0;
+}
+
+.proctor-semester-empty {
+  padding: 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+}
+
+.proctor-semester-message {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.proctor-semester-message.success {
+  color: var(--success, #15803d);
+}
+
+.proctor-semester-message.error {
+  color: var(--danger, #dc2626);
+}
+
+.proctor-semester-panel button:disabled,
+.proctor-semester-panel select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  .proctor-semester-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .proctor-semester-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .proctor-semester-actions {
+    flex-direction: column;
+  }
+
+  .proctor-semester-actions .button {
+    width: 100%;
+  }
+}
+
+.proctor-semester-select-all {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f3f7fb;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.proctor-semester-select-all input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}

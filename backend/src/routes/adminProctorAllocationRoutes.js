@@ -13,6 +13,8 @@ const {
   allocateProctorsController,
   getSavedAllocationsController,
   getFinalizedRegistrationYearsController,
+  getAdminGroupDashboardSummaryController,
+  getAdminGroupDetailsController,
 } = require("../controllers/proctorAllocationController");
 
 const router = express.Router();
@@ -47,6 +49,22 @@ router.get(
   authenticateToken,
   authorizeRoles("admin"),
   getSavedAllocationsController
+);
+
+// Retrieve all current Proctor groups across finalized registration years.
+router.get(
+  "/groups",
+  authenticateToken,
+  authorizeRoles("admin"),
+  getAdminGroupDashboardSummaryController
+);
+
+// Retrieve details and students of one Proctor group.
+router.get(
+  "/groups/:groupId",
+  authenticateToken,
+  authorizeRoles("admin"),
+  getAdminGroupDetailsController
 );
 
 module.exports = router;

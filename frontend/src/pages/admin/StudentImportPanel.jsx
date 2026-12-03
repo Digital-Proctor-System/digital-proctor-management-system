@@ -1,12 +1,27 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { getErrorMessage } from "../../api/client";
 import {
   finalizeStudentImport,
   previewStudentImport,
+  previewSectionStudentImports,
 } from "../../api/studentImportApi";
+import { getAdminProctors } from "../../api/adminProctorApi";
 
 const ACADEMIC_YEAR_PATTERN = /^\d{4}-\d{2}$/;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_SECTIONS = 20;
+
+// Returns a section count from the editable text, or null when invalid.
+function parseSectionCount(value) {
+  const text = String(value ?? "").trim();
+
+  if (!/^\d+$/.test(text)) {
+    return null;
+  }
+
+  const count = Number(text);
+  return count >= 1 && count <= MAX_SECTIONS ? count : null;
+}
 
 const STUDENT_FIELDS = [
   ["usn", "USN"],
@@ -94,6 +109,139 @@ function warningRecords(preview) {
     .sort((left, right) => left.rowNumber - right.rowNumber);
 }
 
+function sectionKey(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+// Same ordering intent as the backend (ORDER BY section, usn).
+function compareUsn(left, right) {
+  const a = left.toUpperCase();
+  const b = right.toUpperCase();
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+// Sections that will receive Proctors: built from the valid students that
+// are sent to finalization. Keys are case-insensitive, like the backend.
+function buildAllocationSections(preview) {
+  const bySection = new Map();
+
+  (preview?.validRecords || []).forEach((record) => {
+    const name = String(record.student?.section ?? "").trim();
+    const key = sectionKey(name);
+
+    if (!key) {
+      return;
+    }
+
+    if (!bySection.has(key)) {
+      bySection.set(key, { section: name, usns: [] });
+    }
+
+    bySection.get(key).usns.push(String(record.student?.usn ?? "").trim());
+  });
+
+  bySection.forEach((entry) => entry.usns.sort(compareUsn));
+
+  const ordered = [];
+  const seen = new Set();
+
+  (preview?.sections || []).forEach((section) => {
+    const key = sectionKey(section);
+
+    if (!key || seen.has(key) || !bySection.has(key)) {
+      return;
+    }
+
+    seen.add(key);
+    ordered.push(bySection.get(key));
+  });
+
+  [...bySection.entries()]
+    .filter(([key]) => !seen.has(key))
+    .sort(([, left], [, right]) => left.section.localeCompare(right.section))
+    .forEach(([, entry]) => ordered.push(entry));
+
+  return ordered;
+}
+
+// Accepts an axios response (or an already-unwrapped body) and finds the
+// Proctor array whether it is returned as data, data.data or data.proctors.
+function extractProctors(response) {
+  const body = response?.data ?? response;
+  const list =
+    [body?.data?.proctors, body?.data, body?.proctors, body, response].find(
+      Array.isArray
+    ) || [];
+  const seen = new Set();
+
+  return list
+    .map((item) => {
+      const rawId = item?.proctorId ?? item?.proctor_id ?? item?.id;
+      const idText = String(rawId ?? "").trim();
+
+      return {
+        proctorId: /^\d+$/.test(idText) ? Number(idText) : rawId,
+        fullName: String(
+          item?.fullName ?? item?.full_name ?? item?.name ?? ""
+        ).trim(),
+        email: item?.email ?? "",
+      };
+    })
+    .filter((item) => {
+      const id = String(item.proctorId ?? "");
+
+      if (!id || id === "undefined" || seen.has(id)) {
+        return false;
+      }
+
+      seen.add(id);
+      return true;
+    });
+}
+
+// Mirrors the backend rule: students sorted by USN, divided evenly in the
+// order the Proctors were selected, first Proctors take any remainder.
+function buildDistribution(section, proctorIds, proctorsById) {
+  const total = section.usns.length;
+  const baseSize = Math.floor(total / proctorIds.length);
+  const remainder = total % proctorIds.length;
+  let cursor = 0;
+
+  return proctorIds.map((proctorId, index) => {
+    const count = baseSize + (index < remainder ? 1 : 0);
+    const slice = section.usns.slice(cursor, cursor + count);
+    cursor += count;
+
+    return {
+      proctorId,
+      proctorName:
+        proctorsById.get(String(proctorId))?.fullName || `Proctor ${proctorId}`,
+      groupName: `${section.section}-${index + 1}`,
+      count,
+      firstUsn: slice[0] || null,
+      lastUsn: slice[slice.length - 1] || null,
+    };
+  });
+}
+
+function uploadError(file, label) {
+  if (!file) {
+    return `Select a CSV or XLSX spreadsheet${label}.`;
+  }
+
+  const extension = fileExtension(file.name);
+
+  if (extension !== ".csv" && extension !== ".xlsx") {
+    return `Only CSV and XLSX files are allowed${label} (${file.name}).`;
+  }
+
+  if (file.size > MAX_FILE_BYTES) {
+    return `File size exceeds the 5 MB limit${label} (${file.name}).`;
+  }
+
+  return "";
+}
+
 function StudentTable({ records }) {
   return (
     <div className="table-wrap">
@@ -139,7 +287,29 @@ function StudentTable({ records }) {
 
 function StudentImportPanel() {
   const [academicYear, setAcademicYear] = useState("");
+
+  // Upload mode: combined spreadsheet or separate section spreadsheets.
+  const [uploadMode, setUploadMode] = useState("combined");
+
+  // Combined upload.
   const [file, setFile] = useState(null);
+
+  // Section-wise uploads.
+  const [sectionUploads, setSectionUploads] = useState([
+    { file: null, section: "" },
+    { file: null, section: "" },
+  ]);
+
+  // Editable text of the section-count input, so it can be cleared while
+  // typing. Entries removed by a smaller count are kept here and restored
+  // if the count grows again, so selected files are not lost mid-edit.
+  const [sectionCountInput, setSectionCountInput] = useState("2");
+  const removedSectionUploads = useRef([]);
+
+  // Active Proctors and section-wise selections.
+  const [proctors, setProctors] = useState([]);
+  const [allocations, setAllocations] = useState([]);
+  const [proctorError, setProctorError] = useState("");
   const [preview, setPreview] = useState(null);
   const [previewMessage, setPreviewMessage] = useState("");
   const [result, setResult] = useState(null);
@@ -156,6 +326,47 @@ function StudentImportPanel() {
     [preview]
   );
 
+  const allocationSections = useMemo(
+    () => (preview ? buildAllocationSections(preview) : []),
+    [preview]
+  );
+  const proctorsById = useMemo(
+    () => new Map(proctors.map((item) => [String(item.proctorId), item])),
+    [proctors]
+  );
+
+  function selectedFor(sectionName) {
+    return (
+      allocations.find((item) => item.section === sectionName)?.proctorIds || []
+    );
+  }
+
+  const sectionsMissingProctor = allocationSections.filter(
+    (item) => selectedFor(item.section).length === 0
+  );
+  const finalDistribution = allocationSections.flatMap((section) => {
+    const selected = selectedFor(section.section);
+
+    return selected.length > 0
+      ? buildDistribution(section, selected, proctorsById).map((row) => ({
+          ...row,
+          section: section.section,
+        }))
+      : [];
+  });
+  const sectionsAllocated = allocationSections.filter(
+    (section) => selectedFor(section.section).length > 0
+  ).length;
+  const studentsExpected = finalDistribution.reduce(
+    (total, row) => total + row.count,
+    0
+  );
+  const allSelectedIds = allocations.flatMap((item) => item.proctorIds);
+  const allocationsComplete =
+    allocationSections.length > 0 &&
+    sectionsMissingProctor.length === 0 &&
+    new Set(allSelectedIds.map(String)).size === allSelectedIds.length;
+
   const year = academicYear.trim();
   const yearIsValid = ACADEMIC_YEAR_PATTERN.test(year);
   const summary = preview?.summary;
@@ -165,7 +376,8 @@ function StudentImportPanel() {
     busyAction === "" &&
     yearIsValid &&
     summary?.invalidRows === 0 &&
-    summary?.validRows > 0;
+    summary?.validRows > 0 &&
+    allocationsComplete;
 
   function resetOutcome() {
     setPreview(null);
@@ -181,6 +393,26 @@ function StudentImportPanel() {
     resetOutcome();
   }
 
+  async function loadProctors() {
+    setProctorError("");
+    setBusyAction("proctors");
+
+    try {
+      const response = await getAdminProctors();
+      setProctors(extractProctors(response));
+    } catch (requestError) {
+      setProctors([]);
+      setProctorError(
+        getErrorMessage(
+          requestError,
+          "Unable to load active Proctors. Please try again."
+        )
+      );
+    } finally {
+      setBusyAction("");
+    }
+  }
+
   async function handlePreview(event) {
     event.preventDefault();
     setError("");
@@ -188,22 +420,73 @@ function StudentImportPanel() {
     setResult(null);
     setPreview(null);
     setPreviewMessage("");
+    setAllocations([]);
+    setProctorError("");
 
-    if (!file) {
-      setError("Select a CSV or XLSX spreadsheet.");
-      return;
-    }
+    let files = [];
+    let sections = [];
 
-    const extension = fileExtension(file.name);
+    if (uploadMode === "combined") {
+      const message = uploadError(file, "");
 
-    if (extension !== ".csv" && extension !== ".xlsx") {
-      setError("Only CSV and XLSX files are allowed.");
-      return;
-    }
+      if (message) {
+        setError(message);
+        return;
+      }
+    } else {
+      const seenSections = new Set();
+      const sectionCount = parseSectionCount(sectionCountInput);
 
-    if (file.size > MAX_FILE_BYTES) {
-      setError("File size exceeds the 5 MB limit.");
-      return;
+      if (sectionCount === null) {
+        setError(
+          `Number of sections must be a whole number from 1 to ${MAX_SECTIONS}.`
+        );
+        return;
+      }
+
+      const selectedFileCount = sectionUploads.filter(
+        (upload) => upload.file
+      ).length;
+
+      if (
+        sectionUploads.length !== sectionCount ||
+        selectedFileCount !== sectionCount
+      ) {
+        setError(
+          `Select one spreadsheet for each of the ${sectionCount} section${
+            sectionCount === 1 ? "" : "s"
+          } (${selectedFileCount} selected).`
+        );
+        return;
+      }
+
+      for (let index = 0; index < sectionUploads.length; index += 1) {
+        const upload = sectionUploads[index];
+        const name = upload.section.trim();
+        const label = ` for section ${index + 1}`;
+
+        if (!name) {
+          setError(`Enter a section name${label}.`);
+          return;
+        }
+
+        if (seenSections.has(sectionKey(name))) {
+          setError(`Section name "${name}" is used more than once.`);
+          return;
+        }
+
+        seenSections.add(sectionKey(name));
+
+        const message = uploadError(upload.file, label);
+
+        if (message) {
+          setError(message);
+          return;
+        }
+
+        files.push(upload.file);
+        sections.push(name);
+      }
     }
 
     if (!yearIsValid) {
@@ -214,8 +497,19 @@ function StudentImportPanel() {
     setBusyAction("preview");
 
     try {
-      const response = await previewStudentImport(file);
-      setPreview(response.data?.data || null);
+      const response =
+        uploadMode === "combined"
+          ? await previewStudentImport(file)
+          : await previewSectionStudentImports(files, sections);
+      const nextPreview = response.data?.data || null;
+
+      setPreview(nextPreview);
+      setAllocations(
+        buildAllocationSections(nextPreview).map((item) => ({
+          section: item.section,
+          proctorIds: [],
+        }))
+      );
       setPreviewMessage(
         response.data?.message || "Student spreadsheet validated successfully."
       );
@@ -226,9 +520,55 @@ function StudentImportPanel() {
           "Unable to preview the spreadsheet. Please try again."
         )
       );
-    } finally {
       setBusyAction("");
+      return;
     }
+
+    // Proctors are loaded once a preview succeeds, for the allocation step.
+    await loadProctors();
+  }
+
+  function toggleProctor(sectionName, proctorId) {
+    const id = String(proctorId);
+    const studentCount =
+      allocationSections.find((item) => item.section === sectionName)?.usns
+        .length || 0;
+
+    setAllocations((current) => {
+      const takenElsewhere = current.some(
+        (item) =>
+          item.section !== sectionName &&
+          item.proctorIds.some((value) => String(value) === id)
+      );
+
+      return current.map((item) => {
+        if (item.section !== sectionName) {
+          return item;
+        }
+
+        if (item.proctorIds.some((value) => String(value) === id)) {
+          return {
+            ...item,
+            proctorIds: item.proctorIds.filter((value) => String(value) !== id),
+          };
+        }
+
+        // A section cannot have more Proctors than students.
+        if (takenElsewhere || item.proctorIds.length >= studentCount) {
+          return item;
+        }
+
+        return { ...item, proctorIds: [...item.proctorIds, proctorId] };
+      });
+    });
+  }
+
+  function clearSection(sectionName) {
+    setAllocations((current) =>
+      current.map((item) =>
+        item.section === sectionName ? { ...item, proctorIds: [] } : item
+      )
+    );
   }
 
   async function handleFinalize() {
@@ -244,7 +584,11 @@ function StudentImportPanel() {
       const students = (preview.validRecords || []).map(
         (record) => record.student
       );
-      const response = await finalizeStudentImport(year, students);
+      const payload = allocations.map(({ section, proctorIds }) => ({
+        section,
+        proctorIds,
+      }));
+      const response = await finalizeStudentImport(year, students, payload);
       setResult({
         message:
           response.data?.message ||
@@ -266,15 +610,20 @@ function StudentImportPanel() {
   }
 
   const invalidRecords = preview?.invalidRecords || [];
+  const createdGroups =
+    result?.data?.allocation?.groups ??
+    result?.data?.proctorGroups ??
+    result?.data?.groups;
 
   return (
     <section className="panel">
       <h2>Import students</h2>
       <p>
-        Upload one CSV or XLSX spreadsheet, check the preview, then finalize
-        the academic year. USN, date of birth, and section are required. Other
-        missing fields are warnings. A blank cell keeps existing information
-        for a student already registered under that USN.
+        Upload one CSV or XLSX spreadsheet for all sections, or one spreadsheet
+        per section. Check the preview, choose Proctors for every section, then
+        finalize the academic year. USN, date of birth, and section are
+        required. Other missing fields are warnings. A blank cell keeps existing
+        information for a student already registered under that USN.
       </p>
 
       <form className="form" onSubmit={handlePreview}>
@@ -286,8 +635,18 @@ function StudentImportPanel() {
             inputMode="numeric"
             placeholder="2025-26"
             value={academicYear}
+            disabled={busyAction !== ""}
             onChange={(event) => {
-              setAcademicYear(event.target.value);
+              const nextYear = event.target.value;
+
+              if (nextYear !== academicYear) {
+                // An existing preview belongs to the previous year.
+                resetOutcome();
+                setAllocations([]);
+                setProctorError("");
+              }
+
+              setAcademicYear(nextYear);
               setError("");
               setErrorDetails([]);
             }}
@@ -295,18 +654,165 @@ function StudentImportPanel() {
           />
           <span className="field-hint">Use YYYY-YY, for example 2025-26.</span>
         </label>
+        <label>
+          Upload method
+          <select
+            value={uploadMode}
+            disabled={busyAction !== ""}
+            onChange={(event) => {
+              setUploadMode(event.target.value);
+              setFile(null);
+              setSectionUploads([
+                { file: null, section: "" },
+                { file: null, section: "" },
+              ]);
+              setSectionCountInput("2");
+              removedSectionUploads.current = [];
+              setAllocations([]);
+              setProctors([]);
+              resetOutcome();
+            }}
+          >
+            <option value="combined">
+              Full-list upload (all sections together)
+            </option>
+            <option value="separate">
+              Section-wise upload (separate files)
+            </option>
+          </select>
+          <span className="field-hint">
+            Choose how you want to upload student records.
+          </span>
+        </label>
+
+        {uploadMode === "combined" ? (
+  <label>
+    Student spreadsheet
+    <input
+      type="file"
+      name="file"
+      accept=".csv,.xlsx"
+      disabled={busyAction !== ""}
+      onChange={(event) => {
+        setFile(event.target.files?.[0] || null);
+        resetOutcome();
+        setAllocations([]);
+      }}
+      required
+    />
+    <span className="field-hint">
+      One CSV or XLSX containing all sections, up to 5 MB.
+    </span>
+  </label>
+) : (
+  <div className="stack">
+    <label>
+      Number of sections
+      <input
+        type="text"
+        inputMode="numeric"
+        value={sectionCountInput}
+        disabled={busyAction !== ""}
+        onChange={(event) => {
+          const text = event.target.value;
+          const count = parseSectionCount(text);
+
+          setSectionCountInput(text);
+
+          // Empty or invalid text is allowed while editing; it is checked
+          // before the preview and leaves the current entries untouched.
+          if (count === null || count === sectionUploads.length) {
+            return;
+          }
+
+          const removed = removedSectionUploads.current;
+
+          for (let index = count; index < sectionUploads.length; index += 1) {
+            removed[index] = sectionUploads[index];
+          }
+
+          setSectionUploads(
+            Array.from(
+              { length: count },
+              (_, index) =>
+                sectionUploads[index] ||
+                removed[index] || { file: null, section: "" }
+            )
+          );
+
+          for (let index = 0; index < count; index += 1) {
+            delete removed[index];
+          }
+
+          resetOutcome();
+          setAllocations([]);
+        }}
+      />
+    </label>
+
+    {sectionUploads.map((upload, index) => (
+      <div className="group-card" key={index}>
+        <h3>{`Section ${index + 1} spreadsheet`}</h3>
+
+        <label>
+          Section name
+          <input
+            type="text"
+            value={upload.section}
+            placeholder="For example, A"
+            disabled={busyAction !== ""}
+            onChange={(event) => {
+              const value = event.target.value;
+
+              setSectionUploads((current) =>
+                current.map((item, itemIndex) =>
+                  itemIndex === index
+                    ? { ...item, section: value }
+                    : item
+                )
+              );
+
+              resetOutcome();
+              setAllocations([]);
+            }}
+            required
+          />
+        </label>
 
         <label>
           Student spreadsheet
           <input
             type="file"
-            name="file"
-            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            onChange={handleFileChange}
-            required
+            accept=".csv,.xlsx"
+            disabled={busyAction !== ""}
+            onChange={(event) => {
+              const selectedFile = event.target.files?.[0] || null;
+
+              setSectionUploads((current) =>
+                current.map((item, itemIndex) =>
+                  itemIndex === index
+                    ? { ...item, file: selectedFile }
+                    : item
+                )
+              );
+
+              resetOutcome();
+              setAllocations([]);
+            }}
           />
-          <span className="field-hint">CSV or XLSX, up to 5 MB.</span>
+          <span className="field-hint">
+            CSV or XLSX, up to 5 MB.
+          </span>
+          {upload.file ? (
+            <span className="field-hint">
+              {`Selected file: ${upload.file.name}`}
+            </span>
+          ) : null}
         </label>
+      </div>
+    ))}
+  </div>
+)}
 
         <button type="submit" className="button" disabled={busyAction !== ""}>
           {busyAction === "preview" ? "Checking spreadsheet..." : "Preview import"}
@@ -359,9 +865,9 @@ function StudentImportPanel() {
           <div>
             <h3>Sections</h3>
             <p className="form-note">
-              Students are grouped by the section in this spreadsheet. Proctor
-              allocation is a later step, so each section lists its students
-              under Not yet allocated.
+              Students are grouped by section. They stay under Not yet
+              allocated until the import is finalized with the Proctor
+              selections below.
             </p>
             {groups.length === 0 ? (
               <p className="field-hint">No section groups were returned.</p>
@@ -392,6 +898,181 @@ function StudentImportPanel() {
                 ))}
               </div>
             )}
+          </div>
+
+          <div>
+            <h3>Proctor allocation</h3>
+            <p className="form-note">
+              Select one or more Proctors for every section. A Proctor can be
+              used in only one section for this registration year. Students are
+              divided evenly in USN order, and the Proctors chosen first
+              receive any extra student. A section cannot have more Proctors
+              than students.
+            </p>
+
+            {proctorError ? (
+              <div className="stack">
+                <p className="form-error">{proctorError}</p>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={loadProctors}
+                  disabled={busyAction !== ""}
+                >
+                  {busyAction === "proctors"
+                    ? "Loading Proctors..."
+                    : "Retry loading Proctors"}
+                </button>
+              </div>
+            ) : null}
+
+            {!proctorError && busyAction === "proctors" ? (
+              <p className="field-hint">Loading active Proctors...</p>
+            ) : null}
+
+            {!proctorError && busyAction !== "proctors" && proctors.length === 0 ? (
+              <p className="form-warning">No active Proctors are available.</p>
+            ) : null}
+
+            {proctors.length > 0 && proctors.length < allocationSections.length ? (
+              <p className="form-warning">
+                {`There are ${allocationSections.length} sections but only ${proctors.length} active Proctor${
+                  proctors.length === 1 ? "" : "s"
+                }. Every section needs its own Proctor.`}
+              </p>
+            ) : null}
+
+            {allocationSections.length > 0 && proctors.length > 0 ? (
+              <div className="stack">
+                {allocationSections.map((section) => {
+                  const selected = selectedFor(section.section);
+                  const distribution =
+                    selected.length > 0
+                      ? buildDistribution(section, selected, proctorsById)
+                      : [];
+
+                  return (
+                    <div className="group-card" key={section.section}>
+                      <h3>{`Section ${section.section}`}</h3>
+                      <p className="field-hint">
+                        {`${section.usns.length} student${
+                          section.usns.length === 1 ? "" : "s"
+                        } · ${selected.length} of at most ${section.usns.length} Proctor${
+                          section.usns.length === 1 ? "" : "s"
+                        } selected`}
+                      </p>
+
+                      <div className="proctor-grid">
+                        {proctors.map((proctor) => {
+                          const id = String(proctor.proctorId);
+                          const position = selected.findIndex(
+                            (value) => String(value) === id
+                          );
+                          const isSelected = position !== -1;
+                          const limitReached =
+                            !isSelected && selected.length >= section.usns.length;
+                          const owner = allocations.find(
+                            (item) =>
+                              item.section !== section.section &&
+                              item.proctorIds.some(
+                                (value) => String(value) === id
+                              )
+                          );
+
+                          return (
+                            <button
+                              type="button"
+                              key={id}
+                              className={`proctor-card${
+                                isSelected ? " proctor-card-selected" : ""
+                              }`}
+                              aria-pressed={isSelected}
+                              disabled={
+                                Boolean(owner) ||
+                                limitReached ||
+                                Boolean(result) ||
+                                busyAction !== ""
+                              }
+                              onClick={() =>
+                                toggleProctor(section.section, proctor.proctorId)
+                              }
+                            >
+                              <strong>
+                                {proctor.fullName || `Proctor ${id}`}
+                              </strong>
+                              {proctor.email ? (
+                                <span className="field-hint">
+                                  {proctor.email}
+                                </span>
+                              ) : null}
+                              <span className="field-hint">
+                                {isSelected
+                                  ? `Selected (#${position + 1})`
+                                  : owner
+                                  ? `Assigned to Section ${owner.section}`
+                                  : limitReached
+                                  ? "Maximum Proctors reached"
+                                  : "Available"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {selected.length > 0 && !result ? (
+                        <button
+                          type="button"
+                          className="button"
+                          onClick={() => clearSection(section.section)}
+                          disabled={busyAction !== ""}
+                        >
+                          Clear selection
+                        </button>
+                      ) : null}
+
+                      {selected.length === 0 ? (
+                        <p className="form-warning">
+                          Select at least one Proctor for this section.
+                        </p>
+                      ) : (
+                        <>
+                          <div className="table-wrap">
+                            <table className="data-table">
+                              <thead>
+                                <tr>
+                                  <th>Section</th>
+                                  <th>Group</th>
+                                  <th>Proctor</th>
+                                  <th>Expected students</th>
+                                  <th>USN range</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {distribution.map((row) => (
+                                  <tr key={row.proctorId}>
+                                    <td>{section.section}</td>
+                                    <td>{row.groupName}</td>
+                                    <td>{row.proctorName}</td>
+                                    <td>{row.count}</td>
+                                    <td>
+                                      {row.firstUsn
+                                        ? row.firstUsn === row.lastUsn
+                                          ? row.firstUsn
+                                          : `${row.firstUsn} – ${row.lastUsn}`
+                                        : "—"}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
           <div>
@@ -459,7 +1140,35 @@ function StudentImportPanel() {
                     <dt>Students imported</dt>
                     <dd>{displayValue(result.data.totalStudents)}</dd>
                   </div>
+                  <div>
+                    <dt>Proctor groups created</dt>
+                    <dd>{displayValue(result.data.allocation?.totalGroups)}</dd>
+                  </div>
+                  <div>
+                    <dt>Students allocated</dt>
+                    <dd>{displayValue(result.data.allocation?.totalStudents)}</dd>
+                  </div>
                 </dl>
+              ) : null}
+              {Array.isArray(createdGroups) ? (
+                <div>
+                  <h3>Proctor groups created</h3>
+                  <ul className="issue-list">
+                    {createdGroups.map((group) => (
+                      <li key={group.groupId ?? group.groupName}>
+                        <strong>{group.groupName}</strong>
+                        <span>
+                          {`Section ${displayValue(group.section)} · ${
+                            proctorsById.get(String(group.proctorId))
+                              ?.fullName || `Proctor ${group.proctorId}`
+                          } · ${group.studentCount} student${
+                            group.studentCount === 1 ? "" : "s"
+                          }`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : null}
               {(result.data?.warnings || []).length > 0 ? (
                 <div>
@@ -484,6 +1193,51 @@ function StudentImportPanel() {
             </div>
           ) : (
             <div className="stack">
+              <div>
+                <h3>Final allocation preview</h3>
+                <div className="stat-grid">
+                  <div className="stat-card">
+                    <strong>{sectionsAllocated}</strong>
+                    <span>Sections allocated</span>
+                  </div>
+                  <div className="stat-card">
+                    <strong>{finalDistribution.length}</strong>
+                    <span>Proctor groups expected</span>
+                  </div>
+                  <div className="stat-card">
+                    <strong>{studentsExpected}</strong>
+                    <span>Students expected to be allocated</span>
+                  </div>
+                </div>
+                {finalDistribution.length === 0 ? (
+                  <p className="field-hint">
+                    Select Proctors above to see the final allocation.
+                  </p>
+                ) : (
+                  <div className="table-wrap">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Section</th>
+                          <th>Group name</th>
+                          <th>Proctor name</th>
+                          <th>Expected student count</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {finalDistribution.map((row) => (
+                          <tr key={`${row.section}-${row.groupName}`}>
+                            <td>{row.section}</td>
+                            <td>{row.groupName}</td>
+                            <td>{row.proctorName}</td>
+                            <td>{row.count}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
               {summary.invalidRows > 0 ? (
                 <p className="form-warning">
                   Finalization stays unavailable until every blocking error is
@@ -493,6 +1247,15 @@ function StudentImportPanel() {
               {summary.validRows === 0 ? (
                 <p className="form-warning">
                   At least one valid student is required.
+                </p>
+              ) : null}
+              {summary.validRows > 0 && !allocationsComplete ? (
+                <p className="form-warning">
+                  {sectionsMissingProctor.length > 0
+                    ? `Select at least one Proctor for: ${sectionsMissingProctor
+                        .map((item) => item.section)
+                        .join(", ")}.`
+                    : "Review the Proctor selections before finalizing."}
                 </p>
               ) : null}
               <button

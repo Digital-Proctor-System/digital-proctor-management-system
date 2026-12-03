@@ -12,7 +12,11 @@ async function getEligibleGroupStudents({
   semesterNumber,
   proctorId,
 }) {
-  if (semesterNumber < 3 || semesterNumber > 8) {
+  if (
+    !Number.isInteger(semesterNumber) ||
+    semesterNumber < 3 ||
+    semesterNumber > 8
+  ) {
     throw new Error("Invalid semester number.");
   }
 
@@ -21,28 +25,19 @@ async function getEligibleGroupStudents({
   try {
     await connection.beginTransaction();
 
-    // Ensure progression records exist for active group members.
-    await connection.execute(
-      `INSERT IGNORE INTO student_semester_progression
-        (intake_student_id, current_semester_number)
-       SELECT gm.intake_student_id, 3
-       FROM group_memberships gm
-       INNER JOIN proctor_group_assignments pga
-         ON pga.group_id = gm.group_id
-       WHERE gm.group_id = ?
-         AND gm.end_date IS NULL
-         AND pga.proctor_id = ?
-         AND pga.end_date IS NULL`,
-      [groupId, proctorId]
-    );
-
     // Verify that this Proctor currently owns the group.
     const [assignments] = await connection.execute(
-      `SELECT assignment_id
-       FROM proctor_group_assignments
-       WHERE group_id = ?
-         AND proctor_id = ?
-         AND end_date IS NULL`,
+      `SELECT
+         pg.group_id,
+         pg.intake_id
+       FROM proctor_groups pg
+       INNER JOIN proctor_group_assignments pga
+         ON pga.group_id = pg.group_id
+       WHERE pg.group_id = ?
+         AND pga.proctor_id = ?
+         AND pga.end_date IS NULL
+         AND pga.start_date <= CURRENT_DATE
+       FOR UPDATE`,
       [groupId, proctorId]
     );
 
@@ -50,25 +45,46 @@ async function getEligibleGroupStudents({
       throw new Error("You are not assigned to this group.");
     }
 
-    const [students] = await connection.execute(
-      `SELECT
-          gm.intake_student_id,
-          s.student_id,
-          s.usn,
-          s.full_name,
-          isp.current_semester_number
+    const intakeId = assignments[0].intake_id;
+
+    // Initialize progression records for active group members.
+    // Resolve intake_student_id through the correct registration year.
+    await connection.execute(
+      `INSERT IGNORE INTO student_semester_progression
+        (intake_student_id, current_semester_number)
+       SELECT
+         ist.intake_student_id,
+         3
        FROM group_memberships gm
        INNER JOIN intake_students ist
-         ON ist.intake_student_id = gm.intake_student_id
+         ON ist.student_id = gm.student_id
+         AND ist.intake_id = ?
+       WHERE gm.group_id = ?
+         AND gm.end_date IS NULL`,
+      [intakeId, groupId]
+    );
+
+    // Retrieve students currently studying in the selected semester.
+    const [students] = await connection.execute(
+      `SELECT
+         ist.intake_student_id,
+         s.student_id,
+         s.usn,
+         s.full_name,
+         isp.current_semester_number
+       FROM group_memberships gm
+       INNER JOIN intake_students ist
+         ON ist.student_id = gm.student_id
+         AND ist.intake_id = ?
        INNER JOIN students s
          ON s.student_id = ist.student_id
        INNER JOIN student_semester_progression isp
-         ON isp.intake_student_id = gm.intake_student_id
+         ON isp.intake_student_id = ist.intake_student_id
        WHERE gm.group_id = ?
          AND gm.end_date IS NULL
          AND isp.current_semester_number = ?
        ORDER BY s.usn`,
-      [groupId, semesterNumber]
+      [intakeId, groupId, semesterNumber]
     );
 
     await connection.commit();
@@ -82,15 +98,23 @@ async function getEligibleGroupStudents({
   }
 }
 
-// Create a completion batch and immediately apply every student's outcome.
+// Create a completion batch and immediately apply selected students' outcomes.
 async function createSemesterCompletionBatch({
   groupId,
   semesterNumber,
   proctorId,
   decisions,
 }) {
-  if (semesterNumber < 3 || semesterNumber > 8) {
+  if (
+    !Number.isInteger(semesterNumber) ||
+    semesterNumber < 3 ||
+    semesterNumber > 8
+  ) {
     throw new Error("Invalid semester number.");
+  }
+
+  if (!Array.isArray(decisions) || decisions.length === 0) {
+    throw new Error("Select at least one student to process.");
   }
 
   const connection = await pool.getConnection();
@@ -98,13 +122,18 @@ async function createSemesterCompletionBatch({
   try {
     await connection.beginTransaction();
 
-    // Verify the Proctor's active group assignment.
+    // Verify and lock the Proctor's current group assignment.
     const [assignments] = await connection.execute(
-      `SELECT assignment_id
-       FROM proctor_group_assignments
-       WHERE group_id = ?
-         AND proctor_id = ?
-         AND end_date IS NULL
+      `SELECT
+         pg.group_id,
+         pg.intake_id
+       FROM proctor_groups pg
+       INNER JOIN proctor_group_assignments pga
+         ON pga.group_id = pg.group_id
+       WHERE pg.group_id = ?
+         AND pga.proctor_id = ?
+         AND pga.end_date IS NULL
+         AND pga.start_date <= CURRENT_DATE
        FOR UPDATE`,
       [groupId, proctorId]
     );
@@ -113,34 +142,45 @@ async function createSemesterCompletionBatch({
       throw new Error("You are not assigned to this group.");
     }
 
-    // Get and lock all students currently eligible for this semester.
+    const intakeId = assignments[0].intake_id;
+
+    // Initialize missing semester progression records for active members.
+    await connection.execute(
+      `INSERT IGNORE INTO student_semester_progression
+        (intake_student_id, current_semester_number)
+       SELECT
+         ist.intake_student_id,
+         3
+       FROM group_memberships gm
+       INNER JOIN intake_students ist
+         ON ist.student_id = gm.student_id
+         AND ist.intake_id = ?
+       WHERE gm.group_id = ?
+         AND gm.end_date IS NULL`,
+      [intakeId, groupId]
+    );
+
+    // Retrieve and lock students currently eligible for this semester.
     const [eligibleStudents] = await connection.execute(
       `SELECT
-          gm.intake_student_id,
-          isp.current_semester_number
+         ist.intake_student_id,
+         isp.current_semester_number
        FROM group_memberships gm
+       INNER JOIN intake_students ist
+         ON ist.student_id = gm.student_id
+         AND ist.intake_id = ?
        INNER JOIN student_semester_progression isp
-         ON isp.intake_student_id = gm.intake_student_id
+         ON isp.intake_student_id = ist.intake_student_id
        WHERE gm.group_id = ?
          AND gm.end_date IS NULL
          AND isp.current_semester_number = ?
        FOR UPDATE`,
-      [groupId, semesterNumber]
+      [intakeId, groupId, semesterNumber]
     );
 
     if (eligibleStudents.length === 0) {
       throw new Error(
         "No students are currently eligible for this semester."
-      );
-    }
-
-    // Every eligible student must have exactly one outcome.
-    if (
-      !Array.isArray(decisions) ||
-      decisions.length !== eligibleStudents.length
-    ) {
-      throw new Error(
-        "An outcome is required for every eligible student."
       );
     }
 
@@ -152,15 +192,17 @@ async function createSemesterCompletionBatch({
 
     const submittedIds = new Set();
 
+    // Validate only the students selected by the Proctor.
     for (const decision of decisions) {
       const intakeStudentId = Number(decision.intakeStudentId);
 
       if (
+        !Number.isSafeInteger(intakeStudentId) ||
         !eligibleIds.has(intakeStudentId) ||
         submittedIds.has(intakeStudentId)
       ) {
         throw new Error(
-          "The submitted student list does not match the eligible group students."
+          "The submitted student list contains an invalid or duplicate student."
         );
       }
 
@@ -168,8 +210,20 @@ async function createSemesterCompletionBatch({
         throw new Error("Invalid progression outcome.");
       }
 
+      if (
+        decision.proctorRemarks !== undefined &&
+        decision.proctorRemarks !== null &&
+        (
+          typeof decision.proctorRemarks !== "string" ||
+          decision.proctorRemarks.length > 500
+        )
+      ) {
+        throw new Error(
+          "Proctor remarks must not exceed 500 characters."
+        );
+      }
+
       // Semester 8 cannot advance to a nonexistent semester 9.
-      // Graduation handling will be defined separately.
       if (
         semesterNumber === 8 &&
         decision.proposedOutcome !== "repeating"
@@ -182,7 +236,7 @@ async function createSemesterCompletionBatch({
       submittedIds.add(intakeStudentId);
     }
 
-    // Create the completed batch.
+    // Create a batch containing the selected students only.
     const [batchResult] = await connection.execute(
       `INSERT INTO semester_completion_batches
         (group_id, semester_number, initiated_by_proctor_id, status)
@@ -192,7 +246,7 @@ async function createSemesterCompletionBatch({
 
     const completionBatchId = batchResult.insertId;
 
-    // Save and immediately apply each student's outcome.
+    // Save and apply each selected student's outcome.
     for (const decision of decisions) {
       const intakeStudentId = Number(decision.intakeStudentId);
       const outcome = decision.proposedOutcome;
@@ -211,7 +265,7 @@ async function createSemesterCompletionBatch({
           completionBatchId,
           intakeStudentId,
           outcome,
-          decision.proctorRemarks || null,
+          decision.proctorRemarks?.trim() || null,
         ]
       );
 
@@ -219,17 +273,28 @@ async function createSemesterCompletionBatch({
         outcome === "promoted" ||
         outcome === "promoted_with_backlog"
       ) {
-        // Move the student to the next semester.
-        await connection.execute(
+        // Move the selected student to the next semester.
+        const [updateResult] = await connection.execute(
           `UPDATE student_semester_progression
            SET current_semester_number = ?
-           WHERE intake_student_id = ?`,
-          [semesterNumber + 1, intakeStudentId]
+           WHERE intake_student_id = ?
+             AND current_semester_number = ?`,
+          [
+            semesterNumber + 1,
+            intakeStudentId,
+            semesterNumber,
+          ]
         );
+
+        if (updateResult.affectedRows !== 1) {
+          throw new Error(
+            "Unable to update the semester of a selected student."
+          );
+        }
       }
 
       if (outcome === "repeating") {
-        // Find the next repeater attempt number.
+        // Determine the next repeater attempt number.
         const [attemptRows] = await connection.execute(
           `SELECT COALESCE(MAX(attempt_number), 0) + 1
              AS next_attempt_number
@@ -241,9 +306,9 @@ async function createSemesterCompletionBatch({
         );
 
         const nextAttemptNumber =
-          attemptRows[0].next_attempt_number;
+          Number(attemptRows[0].next_attempt_number);
 
-        // Create a fresh academic attempt.
+        // Create a new repeater attempt without deleting the previous one.
         await connection.execute(
           `INSERT INTO student_semester_records
             (
@@ -259,9 +324,10 @@ async function createSemesterCompletionBatch({
             nextAttemptNumber,
           ]
         );
-
-        // The student's current semester remains unchanged.
       }
+
+      // Unselected students are not included in this batch
+      // and remain in their current semester.
     }
 
     await connection.commit();
@@ -270,8 +336,381 @@ async function createSemesterCompletionBatch({
       completionBatchId,
       groupId,
       semesterNumber,
-      totalStudents: decisions.length,
+      totalEligibleStudents: eligibleStudents.length,
+      totalProcessedStudents: decisions.length,
+      totalRemainingStudents:
+        eligibleStudents.length - decisions.length,
       status: "completed",
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+// Process selected students across multiple groups and semesters
+// within one atomic database transaction.
+async function createSemesterCompletionBatches({
+  proctorId,
+  submissions,
+}) {
+  if (!Array.isArray(submissions) || submissions.length === 0) {
+    throw new Error("At least one group progression submission is required.");
+  }
+
+  const groupIds = new Set();
+  const batchKeys = new Set();
+  const submittedStudentIds = new Set();
+
+  // Validate the complete request before opening the transaction.
+  for (const submission of submissions) {
+    const groupId = Number(submission.groupId);
+    const semesterNumber = Number(submission.semesterNumber);
+
+    if (!Number.isSafeInteger(groupId) || groupId <= 0) {
+      throw new Error("Invalid group ID.");
+    }
+
+    if (
+      !Number.isInteger(semesterNumber) ||
+      semesterNumber < 3 ||
+      semesterNumber > 8
+    ) {
+      throw new Error("Invalid semester number.");
+    }
+
+    const batchKey = `${groupId}:${semesterNumber}`;
+
+    if (batchKeys.has(batchKey)) {
+      throw new Error("Duplicate group and semester submission.");
+    }
+
+    batchKeys.add(batchKey);
+    groupIds.add(groupId);
+
+    if (!Array.isArray(submission.decisions) ||
+        submission.decisions.length === 0) {
+      throw new Error(
+        "Select at least one student in every submitted group and semester."
+      );
+    }
+
+    for (const decision of submission.decisions) {
+      const intakeStudentId = Number(decision.intakeStudentId);
+
+      if (
+        !Number.isSafeInteger(intakeStudentId) ||
+        intakeStudentId <= 0 ||
+        submittedStudentIds.has(intakeStudentId)
+      ) {
+        throw new Error(
+          "The submitted student list contains an invalid or duplicate student."
+        );
+      }
+
+      if (!VALID_OUTCOMES.includes(decision.proposedOutcome)) {
+        throw new Error("Invalid progression outcome.");
+      }
+
+      if (
+        semesterNumber === 8 &&
+        decision.proposedOutcome !== "repeating"
+      ) {
+        throw new Error(
+          "Semester 8 progression is not configured yet."
+        );
+      }
+
+      if (
+        decision.proctorRemarks !== undefined &&
+        decision.proctorRemarks !== null &&
+        (
+          typeof decision.proctorRemarks !== "string" ||
+          decision.proctorRemarks.length > 500
+        )
+      ) {
+        throw new Error(
+          "Proctor remarks must not exceed 500 characters."
+        );
+      }
+
+      submittedStudentIds.add(intakeStudentId);
+    }
+  }
+
+  // Only one group can be processed per submission.
+  if (groupIds.size !== 1) {
+    throw new Error("Please process one group at a time.");
+  }
+
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const selectedGroupIds = Array.from(groupIds);
+    const placeholders = selectedGroupIds.map(() => "?").join(", ");
+
+    // Verify and lock every selected group's current assignment.
+    const [assignments] = await connection.execute(
+      `SELECT
+         pg.group_id,
+         pg.intake_id,
+         pga.assignment_id
+       FROM proctor_group_assignments pga
+       INNER JOIN proctor_groups pg
+         ON pg.group_id = pga.group_id
+       WHERE pga.proctor_id = ?
+         AND pga.group_id IN (${placeholders})
+         AND pga.end_date IS NULL
+         AND pga.start_date <= CURRENT_DATE
+       FOR UPDATE`,
+      [proctorId, ...selectedGroupIds]
+    );
+
+    const intakeByGroup = new Map();
+
+    for (const assignment of assignments) {
+      const groupId = Number(assignment.group_id);
+
+      if (intakeByGroup.has(groupId)) {
+        throw new Error(
+          "A selected group has multiple active Proctor assignments."
+        );
+      }
+
+      intakeByGroup.set(groupId, Number(assignment.intake_id));
+    }
+
+    if (intakeByGroup.size !== selectedGroupIds.length) {
+      throw new Error(
+        "One or more selected groups are not currently assigned to you."
+      );
+    }
+
+    // Initialize missing semester progression records.
+    // Resolve intake_student_id using the correct registration year.
+    await connection.execute(
+      `INSERT IGNORE INTO student_semester_progression
+        (intake_student_id, current_semester_number)
+       SELECT
+         ist.intake_student_id,
+         3
+       FROM group_memberships gm
+       INNER JOIN proctor_groups pg
+         ON pg.group_id = gm.group_id
+       INNER JOIN intake_students ist
+         ON ist.student_id = gm.student_id
+         AND ist.intake_id = pg.intake_id
+       WHERE gm.group_id IN (${placeholders})
+         AND gm.end_date IS NULL`,
+      selectedGroupIds
+    );
+
+    // Retrieve and lock all active students in the selected groups.
+    const [eligibleRows] = await connection.execute(
+      `SELECT
+         gm.group_id,
+         ist.intake_student_id,
+         isp.current_semester_number
+       FROM group_memberships gm
+       INNER JOIN proctor_groups pg
+         ON pg.group_id = gm.group_id
+       INNER JOIN intake_students ist
+         ON ist.student_id = gm.student_id
+         AND ist.intake_id = pg.intake_id
+       INNER JOIN student_semester_progression isp
+         ON isp.intake_student_id = ist.intake_student_id
+       WHERE gm.group_id IN (${placeholders})
+         AND gm.end_date IS NULL
+       FOR UPDATE`,
+      selectedGroupIds
+    );
+
+    // Build eligibility sets for each group and semester.
+    const eligibleByBatch = new Map();
+
+    for (const student of eligibleRows) {
+      const key =
+        `${student.group_id}:${student.current_semester_number}`;
+
+      if (!eligibleByBatch.has(key)) {
+        eligibleByBatch.set(key, new Set());
+      }
+
+      eligibleByBatch.get(key).add(
+        Number(student.intake_student_id)
+      );
+    }
+
+    // Validate every selected student against current group membership
+    // and their current semester.
+    let totalEligibleStudents = 0;
+    let totalProcessedStudents = 0;
+    const validatedSubmissions = [];
+
+    for (const submission of submissions) {
+      const groupId = Number(submission.groupId);
+      const semesterNumber = Number(submission.semesterNumber);
+      const key = `${groupId}:${semesterNumber}`;
+
+      const eligibleIds = eligibleByBatch.get(key) || new Set();
+
+      if (eligibleIds.size === 0) {
+        throw new Error(
+          `No eligible students found in group ${groupId}, semester ${semesterNumber}.`
+        );
+      }
+
+      totalEligibleStudents += eligibleIds.size;
+
+      for (const decision of submission.decisions) {
+        const intakeStudentId = Number(decision.intakeStudentId);
+
+        if (!eligibleIds.has(intakeStudentId)) {
+          throw new Error(
+            "A selected student does not belong to the specified group and semester."
+          );
+        }
+      }
+
+      validatedSubmissions.push({
+        groupId,
+        semesterNumber,
+        decisions: submission.decisions,
+        eligibleCount: eligibleIds.size,
+      });
+
+      totalProcessedStudents += submission.decisions.length;
+    }
+
+    const batches = [];
+
+    // Create separate completion batches for each group and semester.
+    // All batches remain within this same transaction.
+    for (const submission of validatedSubmissions) {
+      const {
+        groupId,
+        semesterNumber,
+        decisions,
+        eligibleCount,
+      } = submission;
+
+      const [batchResult] = await connection.execute(
+        `INSERT INTO semester_completion_batches
+          (
+            group_id,
+            semester_number,
+            initiated_by_proctor_id,
+            status
+          )
+         VALUES (?, ?, ?, 'completed')`,
+        [groupId, semesterNumber, proctorId]
+      );
+
+      const completionBatchId = batchResult.insertId;
+
+      for (const decision of decisions) {
+        const intakeStudentId = Number(decision.intakeStudentId);
+        const outcome = decision.proposedOutcome;
+
+        await connection.execute(
+          `INSERT INTO semester_progression_decisions
+            (
+              completion_batch_id,
+              intake_student_id,
+              applied_outcome,
+              decision_status,
+              proctor_remarks
+            )
+           VALUES (?, ?, ?, 'applied', ?)`,
+          [
+            completionBatchId,
+            intakeStudentId,
+            outcome,
+            decision.proctorRemarks?.trim() || null,
+          ]
+        );
+
+        if (
+          outcome === "promoted" ||
+          outcome === "promoted_with_backlog"
+        ) {
+          const [updateResult] = await connection.execute(
+            `UPDATE student_semester_progression
+             SET current_semester_number = ?
+             WHERE intake_student_id = ?
+               AND current_semester_number = ?`,
+            [
+              semesterNumber + 1,
+              intakeStudentId,
+              semesterNumber,
+            ]
+          );
+
+          if (updateResult.affectedRows !== 1) {
+            throw new Error(
+              "Unable to update a selected student's semester."
+            );
+          }
+        }
+
+        if (outcome === "repeating") {
+          const [attemptRows] = await connection.execute(
+            `SELECT COALESCE(MAX(attempt_number), 0) + 1
+               AS next_attempt_number
+             FROM student_semester_records
+             WHERE intake_student_id = ?
+               AND semester_number = ?
+               AND attempt_type = 'repeater'`,
+            [intakeStudentId, semesterNumber]
+          );
+
+          const nextAttemptNumber =
+            Number(attemptRows[0].next_attempt_number);
+
+          await connection.execute(
+            `INSERT INTO student_semester_records
+              (
+                intake_student_id,
+                semester_number,
+                attempt_type,
+                attempt_number
+              )
+             VALUES (?, ?, 'repeater', ?)`,
+            [
+              intakeStudentId,
+              semesterNumber,
+              nextAttemptNumber,
+            ]
+          );
+        }
+      }
+
+      batches.push({
+        completionBatchId,
+        groupId,
+        semesterNumber,
+        totalEligibleStudents: eligibleCount,
+        totalProcessedStudents: decisions.length,
+        totalRemainingStudents:
+          eligibleCount - decisions.length,
+        status: "completed",
+      });
+    }
+
+    await connection.commit();
+
+    return {
+      totalGroups: selectedGroupIds.length,
+      totalBatches: batches.length,
+      totalEligibleStudents,
+      totalProcessedStudents,
+      totalRemainingStudents:
+        totalEligibleStudents - totalProcessedStudents,
+      batches,
     };
   } catch (error) {
     await connection.rollback();
@@ -335,5 +774,6 @@ module.exports = {
   VALID_OUTCOMES,
   getEligibleGroupStudents,
   createSemesterCompletionBatch,
+  createSemesterCompletionBatches,
   getCompletionBatchDetails,
 };

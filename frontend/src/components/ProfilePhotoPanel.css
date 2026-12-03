@@ -1,0 +1,45 @@
+.profile-photo-panel {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.profile-photo-preview .profile-avatar {
+  width: 76px;
+  height: 76px;
+  flex-basis: 76px;
+  font-size: 1.3rem;
+}
+
+.profile-photo-content {
+  min-width: 0;
+}
+
+.profile-photo-content h3 {
+  margin: 0 0 0.4rem;
+}
+
+.profile-photo-content p {
+  margin: 0 0 0.85rem;
+  color: var(--text-muted, #64748b);
+}
+
+.profile-photo-content .profile-photo-error,
+.profile-photo-content .profile-photo-success {
+  margin: 0.65rem 0 0;
+  font-size: 0.9rem;
+}
+
+.profile-photo-error {
+  color: #b42318 !important;
+}
+
+.profile-photo-success {
+  color: #16803c !important;
+}
+
+@media (max-width: 600px) {
+  .profile-photo-panel {
+    align-items: flex-start;
+  }
+}

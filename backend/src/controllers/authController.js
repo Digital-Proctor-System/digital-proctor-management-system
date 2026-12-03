@@ -1,6 +1,7 @@
 const {
   authenticateUser,
   findUserById,
+  changePassword,
 } = require("../services/auth/authService");
 
 const { generateAccessToken } = require("../services/auth/tokenService");
@@ -101,6 +102,73 @@ async function getCurrentUser(req, res) {
   }
 }
 
+// Change the password of the currently authenticated user.
+async function changePasswordController(req, res) {
+  try {
+    const {
+      currentPassword,
+      newPassword,
+      confirmNewPassword,
+    } = req.body;
+
+    if (
+      typeof currentPassword !== "string" ||
+      !currentPassword ||
+      typeof newPassword !== "string" ||
+      !newPassword ||
+      typeof confirmNewPassword !== "string" ||
+      !confirmNewPassword
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "All password fields are required.",
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must contain at least 8 characters.",
+      });
+    }
+
+    // bcrypt supports passwords up to 72 bytes.
+    if (Buffer.byteLength(newPassword, "utf8") > 72) {
+      return res.status(400).json({
+        success: false,
+        message: "New password cannot exceed 72 bytes.",
+      });
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "New password and confirmation do not match.",
+      });
+    }
+
+    const result = await changePassword(
+      req.user.userId,
+      currentPassword,
+      newPassword
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error) {
+    console.error("Change password failed:", error.message);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode
+        ? error.message
+        : "Unable to change your password.",
+    });
+  }
+}
+
 // Log out the current user.
 function logout(req, res) {
   res.clearCookie("accessToken", {
@@ -119,5 +187,6 @@ function logout(req, res) {
 module.exports = {
   login,
   getCurrentUser,
+  changePasswordController,
   logout,
 };

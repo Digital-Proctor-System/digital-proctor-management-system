@@ -16,11 +16,16 @@ const {
   processStudentRecord,
 } = require("./processStudentRecord");
 
+const {
+  createProctorGroups,
+} = require("../proctorAllocation/createProctorGroups");
+
 // Finalize student registration for a selected academic year.
 async function finalizeStudentIntake({
   academicYear,
   adminUserId,
   students,
+  allocations,
 }) {
   // Step 1: Validate the request before opening a transaction.
   if (
@@ -233,6 +238,19 @@ async function finalizeStudentIntake({
       processedStudentIds.push(studentId);
     } 
 
+    // Step 8A: Create Proctor groups when selections are supplied.
+    // This uses the same transaction as student registration.
+    let allocationResult = null;
+
+    if (allocations !== undefined) {
+      allocationResult = await createProctorGroups({
+        connection,
+        intakeId: intake.intake_id,
+        adminId,
+        allocations,
+      });
+    }
+
     // Step 9: Mark the intake as finalized only after all students succeed.
     await connection.execute(
       `
@@ -253,6 +271,7 @@ async function finalizeStudentIntake({
       academicYear,
       status: "finalized",
       totalStudents: processedStudentIds.length,
+      allocation: allocationResult,
       warnings: validationWarnings,
     };
   } catch (error) {

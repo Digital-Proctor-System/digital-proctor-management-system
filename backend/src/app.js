@@ -51,12 +51,17 @@ const proctorClubRoutes = require("./routes/proctorClubRoutes");
 const studentMarksRoutes = require("./routes/studentMarksRoutes");
 const adminProfileRoutes = require("./routes/adminProfileRoutes");
 const adminProctorRoutes = require("./routes/adminProctorRoutes");
+const profilePhotoRoutes = require("./routes/profilePhotoRoutes");
+const adminRegistrationYearRoutes = require("./routes/adminRegistrationYearRoutes");
 
 const app = express();
 
 app.use(
   cors({
-    origin: "https://hoppscotch.io",
+    origin: [
+      "https://hoppscotch.io",
+      "http://localhost:5173",
+    ],
     credentials: true,
   })
 );
@@ -114,6 +119,13 @@ app.use(
 app.use(
   "/api/admin/proctor-allocation",
   adminProctorHandoverRoutes
+);
+// Protect registration-year management endpoints for Admin users.
+app.use(
+  "/api/admin/registration-years",
+  authenticateToken,
+  authorizeRoles("admin"),
+  adminRegistrationYearRoutes
 );
 app.use(
   "/api/student/personal-details",
@@ -316,6 +328,8 @@ app.use(
   authorizeRoles("student"),
   studentMarksRoutes
 );
+// Shared profile-photo routes for Admin, Proctor and Student.
+app.use("/api/profile/photo", profilePhotoRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({

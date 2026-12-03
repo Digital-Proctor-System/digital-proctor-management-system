@@ -113,3 +113,238 @@
 .registration-year-allocation-heading {
   margin-bottom: 2px;
 }
+
+
+.registration-year-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.registration-year-delete-button {
+  padding: 9px 13px;
+  border: 1px solid var(--danger, #dc2626);
+  border-radius: 7px;
+  color: var(--danger, #dc2626);
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.registration-year-delete-button:hover {
+  background: var(--danger, #dc2626);
+  color: #ffffff;
+}
+
+.registration-year-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.registration-years-success {
+  margin: 0;
+  color: var(--success, #15803d);
+}
+
+.registration-year-delete-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.registration-year-delete-dialog {
+  width: 100%;
+  max-width: 760px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+  background: var(--surface, #ffffff);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.2);
+}
+
+.registration-year-delete-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.registration-year-delete-heading h2 {
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+}
+
+.registration-year-delete-heading p {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+}
+
+.registration-year-delete-close {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted, #6b7280);
+  font-size: 1.8rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.registration-year-delete-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.registration-year-delete-warning {
+  margin-bottom: 20px;
+  padding: 15px;
+  border: 1px solid var(--danger, #dc2626);
+  border-radius: 9px;
+  background: var(--surface, #ffffff);
+}
+
+.registration-year-delete-warning > strong {
+  color: var(--danger, #dc2626);
+}
+
+.registration-year-delete-warning p {
+  margin: 7px 0 0;
+  line-height: 1.6;
+}
+
+.registration-year-delete-section {
+  margin-top: 22px;
+}
+
+.registration-year-delete-section h3,
+.registration-year-delete-preserved h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.registration-year-delete-count-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.registration-year-delete-count-grid > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 7px;
+}
+
+.registration-year-delete-count-grid dt {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.875rem;
+}
+
+.registration-year-delete-count-grid dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.registration-year-delete-preserved {
+  margin-top: 22px;
+  padding: 14px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 9px;
+}
+
+.registration-year-delete-preserved p {
+  margin: 7px 0;
+  line-height: 1.5;
+}
+
+.registration-year-delete-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 24px;
+}
+
+.registration-year-delete-confirmation label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.9rem;
+}
+
+.registration-year-delete-confirmation label strong {
+  font-family: monospace;
+  font-size: 0.95rem;
+}
+
+.registration-year-delete-confirmation input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 7px;
+  background: var(--surface, #ffffff);
+  color: inherit;
+  font: inherit;
+}
+
+.registration-year-delete-confirmation input:focus {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 1px;
+}
+
+.registration-year-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.registration-year-confirm-delete-button {
+  padding: 10px 14px;
+  border: 1px solid var(--danger, #dc2626);
+  border-radius: 7px;
+  background: var(--danger, #dc2626);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.registration-year-confirm-delete-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .registration-year-delete-dialog {
+    padding: 17px;
+  }
+
+  .registration-year-delete-count-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .registration-year-delete-actions {
+    flex-direction: column-reverse;
+  }
+
+  .registration-year-delete-actions button {
+    width: 100%;
+  }
+}

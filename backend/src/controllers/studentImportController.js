@@ -5,7 +5,7 @@ const {
 // Finalize student registration for an academic year.
 async function finalizeStudentImport(req, res) {
   try {
-    const { academicYear, students } = req.body;
+    const { academicYear, students, allocations } = req.body;
 
     // Use the authenticated Admin's user ID.
     const adminUserId = req.user.userId;
@@ -14,6 +14,7 @@ async function finalizeStudentImport(req, res) {
       academicYear,
       adminUserId,
       students,
+      allocations,
     });
 
     return res.status(200).json({

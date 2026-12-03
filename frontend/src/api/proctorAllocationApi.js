@@ -38,3 +38,15 @@ export function getFinalizedRegistrationYears() {
     "/admin/proctor-allocation/registration-years"
   );
 }
+
+// Retrieve all current Proctor groups across finalized registration years.
+export function getAdminGroupDashboardSummary() {
+  return apiClient.get("/admin/proctor-allocation/groups");
+}
+
+// Retrieve one Proctor group's details and active students.
+export function getAdminGroupDetails(groupId) {
+  return apiClient.get(
+    `/admin/proctor-allocation/groups/${groupId}`
+  );
+}

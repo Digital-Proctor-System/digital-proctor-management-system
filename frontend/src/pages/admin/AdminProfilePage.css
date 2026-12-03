@@ -1,8 +1,11 @@
 .admin-profile-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  max-width: 760px;
+  gap: 1rem;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .admin-profile-heading h1 {
@@ -20,16 +23,20 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  width: 100%;
   padding: 26px;
   border: 1px solid var(--border, #e5e7eb);
   border-radius: 12px;
   background: var(--surface, #ffffff);
+  box-sizing: border-box;
 }
 
 .admin-profile-field {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
+  max-width: 680px;
 }
 
 .admin-profile-field label {
@@ -96,4 +103,14 @@
 .admin-profile-success {
   margin: 0;
   color: var(--success, #15803d);
+}
+
+@media (max-width: 600px) {
+  .admin-profile-form {
+    padding: 18px;
+  }
+
+  .admin-profile-save-button {
+    width: 100%;
+  }
 }

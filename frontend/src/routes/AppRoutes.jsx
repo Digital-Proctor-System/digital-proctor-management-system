@@ -25,6 +25,12 @@ import StudentProctorBookPage from "../pages/student/StudentProctorBookPage";
 import AdminRegistrationYearsPage from "../pages/admin/AdminRegistrationYearsPage";
 import AdminProfilePage from "../pages/admin/AdminProfilePage";
 import AdminProctorsPage from "../pages/admin/AdminProctorsPage";
+import ProctorHodMeetingsPage from "../pages/proctor/ProctorHodMeetingsPage";
+import ProctorParentInteractionsPage from "../pages/proctor/ProctorParentInteractionsPage";
+import ProctorStudentActivitiesPage from "../pages/proctor/ProctorStudentActivitiesPage";
+import ProctorProfilePage from "../pages/proctor/ProctorProfilePage";
+import AdminGroupDetailsPage from "../pages/admin/AdminGroupDetailsPage";
+import AdminRegistrationYearGroupsPage from "../pages/admin/AdminRegistrationYearGroupsPage";
 
 const DASHBOARDS = {
   admin: <AdminDashboard />,
@@ -49,6 +55,10 @@ const ROUTE_ELEMENTS = {
   "/student/proctor-book": <StudentProctorBookPage />,
   "/admin/profile": <AdminProfilePage />,
   "/admin/proctors": <AdminProctorsPage />,
+  "/proctor/hod-meetings": <ProctorHodMeetingsPage />,
+  "/proctor/parent-interactions": <ProctorParentInteractionsPage />,
+  "/proctor/activities": <ProctorStudentActivitiesPage />,
+  "/proctor/profile": <ProctorProfilePage />,
 };
 
 function HomeRedirect() {
@@ -93,6 +103,20 @@ function RoleRoutes({ role }) {
           }
         />
       ))}
+
+      {role === "admin" ? (
+        <>
+          <Route
+            path="/admin/registration-years/:academicYear/groups"
+            element={<AdminRegistrationYearGroupsPage />}
+          />
+
+          <Route
+            path="/admin/groups/:groupId"
+            element={<AdminGroupDetailsPage />}
+          />
+        </>
+      ) : null}
     </Route>
   );
 }

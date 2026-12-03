@@ -138,7 +138,6 @@ async function getMySurveys(req, res) {
         semesterNumber,
       }),
     ]);
-
     const sessionMap = new Map(
       sessions.map((session) => [
         session.survey_template_id,

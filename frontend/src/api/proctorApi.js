@@ -5,6 +5,11 @@ export function getProctorProfile() {
   return apiClient.get("/proctor/profile");
 }
 
+// Update the logged-in Proctor's profile.
+export function updateProctorProfile(profileData) {
+  return apiClient.put("/proctor/profile", profileData);
+}
+
 // Retrieve the active groups assigned to the logged-in Proctor.
 export function getProctorGroups() {
   return apiClient.get("/proctor/groups");

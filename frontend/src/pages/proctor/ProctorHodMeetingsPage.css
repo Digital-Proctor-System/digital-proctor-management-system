@@ -1,0 +1,93 @@
+.hod-meeting-page {
+  gap: 1rem;
+}
+
+.hod-meeting-help {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.hod-meeting-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.hod-meeting-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.hod-meeting-form .field {
+  min-width: 0;
+}
+
+.hod-meeting-form textarea {
+  width: 100%;
+  min-height: 130px;
+  resize: vertical;
+}
+
+.hod-meeting-form .field-hint {
+  margin: 0.3rem 0 0;
+}
+
+.hod-meeting-form .button {
+  justify-self: start;
+}
+
+.hod-meeting-recorded {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brand);
+  border-radius: 8px;
+  background: #f3f7fb;
+}
+
+.hod-meeting-recorded strong {
+  color: var(--ink);
+}
+
+.hod-meeting-recorded p {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.hod-meeting-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.hod-meeting-table-wrap {
+  margin-top: 1rem;
+}
+
+.hod-meeting-discussion {
+  min-width: 280px;
+  max-width: 650px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .hod-meeting-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hod-meeting-section-heading .button {
+    width: 100%;
+  }
+
+  .hod-meeting-discussion {
+    min-width: 200px;
+  }
+}

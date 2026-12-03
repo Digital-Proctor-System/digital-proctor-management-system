@@ -1,5 +1,6 @@
 const {
   completeProctorProfile,
+  updateProctorProfile,
   getProctorProfile,
   getAssignedGroupsForProctor,
   getAssignedGroupStudents,
@@ -92,6 +93,101 @@ async function completeProfile(req, res) {
         error.statusCode
           ? error.message
           : "Unable to complete the Proctor profile.",
+    });
+  }
+}
+
+// Update the profile of the logged-in Proctor.
+async function updateProfile(req, res) {
+  try {
+    const { fullName, mobileNumber, email } = req.body;
+
+    if (
+      typeof fullName !== "string" ||
+      fullName.trim() === "" ||
+      fullName.trim().length > 150
+    ) {
+      return res.status(400).json({
+        status: "error",
+        message: "Please provide a valid full name (maximum 150 characters).",
+      });
+    }
+
+    // Email is optional. An empty value clears the existing email.
+    let cleanEmail = null;
+
+    if (email !== undefined && email !== null && email !== "") {
+      if (typeof email !== "string") {
+        return res.status(400).json({
+          status: "error",
+          message: "Please provide a valid email address.",
+        });
+      }
+
+      cleanEmail = email.trim().toLowerCase();
+
+      if (cleanEmail) {
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailPattern.test(cleanEmail)) {
+          return res.status(400).json({
+            status: "error",
+            message: "Please provide a valid email address.",
+          });
+        }
+      }
+    }
+
+    // Mobile number is optional. An empty value clears the existing number.
+    let cleanMobileNumber = null;
+
+    if (
+      mobileNumber !== undefined &&
+      mobileNumber !== null &&
+      mobileNumber !== ""
+    ) {
+      if (typeof mobileNumber !== "string") {
+        return res.status(400).json({
+          status: "error",
+          message: "Please provide a valid mobile number.",
+        });
+      }
+
+      cleanMobileNumber = mobileNumber.trim();
+
+      if (cleanMobileNumber) {
+        const mobilePattern = /^(?:\+91[- ]?)?[6-9]\d{9}$/;
+
+        if (!mobilePattern.test(cleanMobileNumber)) {
+          return res.status(400).json({
+            status: "error",
+            message: "Please provide a valid Indian mobile number.",
+          });
+        }
+      } else {
+        cleanMobileNumber = null;
+      }
+    }
+
+    const result = await updateProctorProfile(req.user.userId, {
+      fullName: fullName.trim(),
+      mobileNumber: cleanMobileNumber,
+      email: cleanEmail,
+    });
+
+    return res.status(200).json({
+      status: "success",
+      message: "Proctor profile updated successfully.",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Proctor profile update failed:", error.message);
+
+    return res.status(error.statusCode || 500).json({
+      status: "error",
+      message: error.statusCode
+        ? error.message
+        : "Unable to update the Proctor profile.",
     });
   }
 }
@@ -204,6 +300,7 @@ async function getMyGroupStudents(req, res) {
 
 module.exports = {
   completeProfile,
+  updateProfile,
   getProfile,
   getMyGroups,
   getMyGroupStudents,

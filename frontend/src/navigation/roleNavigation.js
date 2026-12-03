@@ -6,7 +6,6 @@ export const navigationByRole = {
       to: "/admin/registration-years",
     },
     { label: "Proctors", to: "/admin/proctors" },
-    { label: "Students", to: "/admin/students", placeholder: true },
     { label: "Attendance", to: "/admin/attendance" },
     { label: "Marks", to: "/admin/marks" },
     { label: "Announcements", to: "/admin/announcements" },
@@ -14,8 +13,6 @@ export const navigationByRole = {
   ],
   proctor: [
     { label: "Dashboard", to: "/proctor", end: true },
-    { label: "My Groups", to: "/proctor/groups", placeholder: true },
-    { label: "Students", to: "/proctor/students", placeholder: true },
     { label: "Surveys", to: "/proctor/surveys" },
     { label: "Attendance", to: "/proctor/attendance" },
     { label: "Marks", to: "/proctor/marks" },
@@ -23,18 +20,16 @@ export const navigationByRole = {
       label: "Announcements",
       to: "/proctor/announcements",
     },
-    { label: "HOD Meetings", to: "/proctor/hod-meetings", placeholder: true },
+    { label: "HOD Meetings", to: "/proctor/hod-meetings" },
     {
       label: "Parent Interactions",
       to: "/proctor/parent-interactions",
-      placeholder: true,
     },
     {
       label: "Student Activities",
       to: "/proctor/activities",
-      placeholder: true,
     },
-    { label: "My Profile", to: "/proctor/profile", placeholder: true },
+    { label: "My Profile", to: "/proctor/profile" },
   ],
     student: [
     { label: "Dashboard", to: "/student", end: true },

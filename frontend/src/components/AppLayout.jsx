@@ -1,9 +1,10 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   navigationForRole,
   pageTitleForPath,
 } from "../navigation/roleNavigation";
+import ProfileAvatar from "./ProfileAvatar";
 
 const ROLE_LABELS = {
   admin: "Administrator",
@@ -35,12 +36,24 @@ function AppLayout({ children }) {
         </nav>
 
         <div className="sidebar-footer">
-          <p className="user-name">{user.username}</p>
-          <p className="user-role">{roleLabel}</p>
+          <Link
+            to={`/${user.role}/profile`}
+            className="sidebar-profile-link"
+            title="View my profile"
+          >
+            <ProfileAvatar username={user.username} />
+
+            <span className="sidebar-profile-text">
+              <span className="user-name">{user.username}</span>
+              <span className="user-role">{roleLabel}</span>
+            </span>
+          </Link>
+
           <button type="button" className="button button-quiet" onClick={logout}>
             Log out
           </button>
         </div>
+
       </aside>
 
       <div className="workspace">

@@ -1,16 +1,18 @@
-
 import { useEffect, useState } from "react";
 import {
   getAdminProfile,
   updateAdminProfile,
 } from "../../api/adminProfileApi";
 import "./AdminProfilePage.css";
+import ProfilePhotoPanel from "../../components/ProfilePhotoPanel";
+import ChangePasswordPanel from "../../components/ChangePasswordPanel";
 
 function AdminProfilePage() {
   const [profile, setProfile] = useState({
     fullName: "",
     username: "",
     email: "",
+    mobileNumber: "",
   });
 
   const [loading, setLoading] = useState(true);
@@ -28,6 +30,7 @@ function AdminProfilePage() {
           fullName: data.fullName || "",
           username: data.username || "",
           email: data.email || "",
+          mobileNumber: data.mobileNumber || "",
         });
       } catch (err) {
         setError(
@@ -65,6 +68,7 @@ function AdminProfilePage() {
       const response = await updateAdminProfile({
         fullName: profile.fullName,
         email: profile.email,
+        mobileNumber: profile.mobileNumber,
       });
 
       const data = response.data.profile;
@@ -73,6 +77,7 @@ function AdminProfilePage() {
         fullName: data.fullName || "",
         username: data.username || "",
         email: data.email || "",
+        mobileNumber: data.mobileNumber || "",
       });
 
       setSuccess("Profile updated successfully.");
@@ -98,7 +103,9 @@ function AdminProfilePage() {
     <div className="admin-profile-page">
       <section className="admin-profile-heading">
         <p>View and manage your administrator account details.</p>
-    </section>
+      </section>
+
+      <ProfilePhotoPanel />
 
       <form className="admin-profile-form" onSubmit={handleSubmit}>
         <div className="admin-profile-field">
@@ -141,13 +148,24 @@ function AdminProfilePage() {
           </small>
         </div>
 
-        {error && (
-          <p className="admin-profile-error">{error}</p>
-        )}
+        <div className="admin-profile-field">
+          <label htmlFor="admin-mobile">Mobile Number</label>
+          <input
+            id="admin-mobile"
+            type="tel"
+            name="mobileNumber"
+            value={profile.mobileNumber}
+            onChange={handleChange}
+            maxLength={14}
+            pattern="(\+91[- ]?)?[6-9][0-9]{9}"
+            title="Enter a valid 10-digit Indian mobile number, optionally prefixed with +91."
+          />
+          <small>Mobile number is optional.</small>
+        </div>
 
-        {success && (
-          <p className="admin-profile-success">{success}</p>
-        )}
+        {error && <p className="admin-profile-error">{error}</p>}
+
+        {success && <p className="admin-profile-success">{success}</p>}
 
         <button
           type="submit"
@@ -157,6 +175,8 @@ function AdminProfilePage() {
           {saving ? "Saving..." : "Save Changes"}
         </button>
       </form>
+
+      <ChangePasswordPanel />
     </div>
   );
 }

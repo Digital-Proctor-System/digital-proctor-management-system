@@ -1,0 +1,139 @@
+.parent-interaction-page {
+  gap: 1rem;
+}
+
+.parent-interaction-help {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.parent-interaction-student-select {
+  max-width: 550px;
+  margin-top: 1.25rem;
+}
+
+.parent-interaction-student-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.parent-interaction-semester {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #f3f7fb;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.parent-interaction-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.parent-interaction-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+}
+
+.parent-interaction-form .field {
+  min-width: 0;
+}
+
+.parent-interaction-form textarea {
+  width: 100%;
+  min-height: 95px;
+  resize: vertical;
+}
+
+.parent-interaction-form .button {
+  justify-self: start;
+}
+
+.parent-interaction-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.parent-interaction-history {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.parent-interaction-record {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfd;
+}
+
+.parent-interaction-record-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.parent-interaction-record-header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.parent-interaction-record-header p {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.parent-interaction-record-header time {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.parent-interaction-detail {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.parent-interaction-detail strong {
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+
+.parent-interaction-detail p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .parent-interaction-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .parent-interaction-section-heading .button {
+    width: 100%;
+  }
+}
