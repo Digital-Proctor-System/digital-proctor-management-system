@@ -22,6 +22,17 @@ const {
   getProctorIdByUserId,
 } = require("../services/proctor/proctorProfileService");
 
+const {
+  saveProctorSurveyFeedback,
+} = require("../services/studentSurveys/surveyFeedbackService");
+
+// TEXT columns hold at most 65,535 bytes.
+const MAX_PROCTOR_FEEDBACK_BYTES = 65535;
+
+function isPositiveInteger(value) {
+  return Number.isSafeInteger(value) && value > 0;
+}
+
 
 // Retrieve the authenticated student's active intake and group.
 async function getStudentContext(userId) {
@@ -146,6 +157,7 @@ async function getMySurveys(req, res) {
             isOpen: false,
             status: "Not opened yet",
             submittedAt: null,
+            hasProctorFeedback: false,
           };
         }
 
@@ -160,6 +172,7 @@ async function getMySurveys(req, res) {
           isOpen: session.is_open,
           status: status?.status || "Not opened yet",
           submittedAt: status?.submittedAt || null,
+          hasProctorFeedback: Boolean(status?.hasProctorFeedback),
         };
       })
     );
@@ -261,7 +274,10 @@ async function submitMySurvey(req, res) {
   } catch (error) {
     console.error("Submit student survey error:", error);
 
-    if (error.code === "ER_DUP_ENTRY") {
+        if (
+          error.code === "ER_DUP_ENTRY" ||
+          error.code === "SURVEY_ALREADY_SUBMITTED"
+        ) {
       return res.status(409).json({
         message: "You have already submitted this survey.",
       });
@@ -384,6 +400,125 @@ async function getProctorStudentSurveyAnswers(req, res) {
 
     return res.status(500).json({
       message: "Unable to retrieve submitted answers.",
+    });
+  }
+}
+
+
+// PROCTOR: Save or update feedback on one student's submitted survey.
+async function saveProctorStudentSurveyFeedback(req, res) {
+  try {
+    const groupId = Number(req.params.groupId);
+    const surveySessionId = Number(req.params.surveySessionId);
+    const intakeStudentId = Number(req.params.intakeStudentId);
+
+    if (
+      !isPositiveInteger(groupId) ||
+      !isPositiveInteger(surveySessionId) ||
+      !isPositiveInteger(intakeStudentId)
+    ) {
+      return res.status(400).json({
+        message: "Invalid group, survey session or student ID.",
+      });
+    }
+
+    const rawFeedback = req.body?.proctorFeedback;
+
+    if (typeof rawFeedback !== "string") {
+      return res.status(400).json({
+        message: "Proctor feedback must be provided as text.",
+      });
+    }
+
+    const proctorFeedback = rawFeedback.trim();
+
+    if (proctorFeedback === "") {
+      return res.status(400).json({
+        message: "Proctor feedback cannot be empty.",
+      });
+    }
+
+    if (
+      Buffer.byteLength(proctorFeedback, "utf8") > MAX_PROCTOR_FEEDBACK_BYTES
+    ) {
+      return res.status(400).json({
+        message: "Proctor feedback is too long.",
+      });
+    }
+
+    // The Proctor comes from the authenticated session, never from the body.
+    const proctorId = await verifyProctorGroup(
+      req.user.userId,
+      groupId
+    );
+
+    if (!proctorId) {
+      return res.status(403).json({
+        message: "You are not assigned to this group.",
+      });
+    }
+
+    const [sessions] = await pool.query(
+      `SELECT survey_session_id
+       FROM survey_sessions
+       WHERE survey_session_id = ?
+         AND group_id = ?`,
+      [surveySessionId, groupId]
+    );
+
+    if (sessions.length === 0) {
+      return res.status(404).json({
+        message: "Survey session not found for this group.",
+      });
+    }
+
+    // Same membership rules as the group submissions list.
+    const [students] = await pool.query(
+      `SELECT ist.intake_student_id
+       FROM group_memberships gm
+       INNER JOIN proctor_groups pg
+         ON pg.group_id = gm.group_id
+       INNER JOIN intake_students ist
+         ON ist.student_id = gm.student_id
+         AND ist.intake_id = pg.intake_id
+         AND ist.section = pg.section
+       WHERE gm.group_id = ?
+         AND ist.intake_student_id = ?
+         AND gm.end_date IS NULL`,
+      [groupId, intakeStudentId]
+    );
+
+    if (students.length === 0) {
+      return res.status(404).json({
+        message: "Student not found in your assigned group.",
+      });
+    }
+
+    const saved = await saveProctorSurveyFeedback({
+      surveySessionId,
+      intakeStudentId,
+      proctorFeedback,
+    });
+
+    if (!saved) {
+      return res.status(404).json({
+        message: "This student has not submitted this survey.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Proctor feedback saved successfully.",
+      groupId,
+      surveySessionId,
+      intakeStudentId,
+      studentSurveyId: saved.studentSurveyId,
+      proctorFeedback: saved.proctorFeedback,
+    });
+  } catch (error) {
+    console.error("Save Proctor survey feedback error:", error);
+
+    return res.status(500).json({
+      message: "Unable to save Proctor feedback.",
     });
   }
 }
@@ -637,5 +772,6 @@ module.exports = {
   closeGroupSurvey,
   getGroupSurveySubmissions,
   getProctorStudentSurveyAnswers,
+  saveProctorStudentSurveyFeedback,
   getGroupSurveyAnswers,
 };

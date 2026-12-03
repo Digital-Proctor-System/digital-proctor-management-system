@@ -4,19 +4,25 @@ export const navigationByRole = {
     {
       label: "Registration Years",
       to: "/admin/registration-years",
-      placeholder: true,
     },
-    { label: "Proctors", to: "/admin/proctors", placeholder: true },
+    { label: "Proctors", to: "/admin/proctors" },
     { label: "Students", to: "/admin/students", placeholder: true },
     { label: "Attendance", to: "/admin/attendance" },
     { label: "Marks", to: "/admin/marks" },
     { label: "Announcements", to: "/admin/announcements" },
+    { label: "My Profile", to: "/admin/profile" },
   ],
   proctor: [
     { label: "Dashboard", to: "/proctor", end: true },
     { label: "My Groups", to: "/proctor/groups", placeholder: true },
     { label: "Students", to: "/proctor/students", placeholder: true },
-    { label: "Surveys", to: "/proctor/surveys", placeholder: true },
+    { label: "Surveys", to: "/proctor/surveys" },
+    { label: "Attendance", to: "/proctor/attendance" },
+    { label: "Marks", to: "/proctor/marks" },
+    {
+      label: "Announcements",
+      to: "/proctor/announcements",
+    },
     { label: "HOD Meetings", to: "/proctor/hod-meetings", placeholder: true },
     {
       label: "Parent Interactions",
@@ -28,26 +34,19 @@ export const navigationByRole = {
       to: "/proctor/activities",
       placeholder: true,
     },
-    { label: "Attendance", to: "/proctor/attendance", placeholder: true },
-    { label: "Marks", to: "/proctor/marks", placeholder: true },
-    {
-      label: "Announcements",
-      to: "/proctor/announcements",
-      placeholder: true,
-    },
     { label: "My Profile", to: "/proctor/profile", placeholder: true },
   ],
-  student: [
+    student: [
     { label: "Dashboard", to: "/student", end: true },
-    { label: "My Profile", to: "/student/profile", placeholder: true },
-    { label: "Proctor Book", to: "/student/proctor-book", placeholder: true },
-    { label: "Attendance", to: "/student/attendance", placeholder: true },
-    { label: "Marks Card", to: "/student/marks", placeholder: true },
+    { label: "Surveys", to: "/student/surveys" },
+    { label: "Attendance", to: "/student/attendance" },
+    { label: "Marks Card", to: "/student/marks" },
     {
       label: "Announcements",
       to: "/student/announcements",
-      placeholder: true,
     },
+    { label: "Proctor Book", to: "/student/proctor-book" },
+    { label: "My Profile", to: "/student/profile" },
   ],
 };
 

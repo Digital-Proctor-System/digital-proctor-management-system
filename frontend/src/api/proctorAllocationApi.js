@@ -32,3 +32,9 @@ export function handoverProctor({
     handoverReason,
   });
 }
+
+export function getFinalizedRegistrationYears() {
+  return apiClient.get(
+    "/admin/proctor-allocation/registration-years"
+  );
+}

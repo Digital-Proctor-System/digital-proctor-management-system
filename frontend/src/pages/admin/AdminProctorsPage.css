@@ -1,0 +1,94 @@
+
+.admin-proctors-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.admin-proctors-section,
+.admin-proctor-invitation-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-proctors-heading p {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+  line-height: 1.6;
+}
+
+.admin-proctors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.admin-proctor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+}
+
+.admin-proctor-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.admin-proctor-allocations {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-proctor-allocations h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.admin-proctor-allocation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--background, #f9fafb);
+}
+
+.admin-proctor-allocation > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-proctor-allocation span {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.8rem;
+}
+
+.admin-proctor-allocation strong {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-proctor-unallocated,
+.admin-proctors-message {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+  line-height: 1.5;
+}
+
+.admin-proctors-error {
+  margin: 0;
+  color: var(--danger, #dc2626);
+}
+
+@media (max-width: 480px) {
+  .admin-proctor-allocation {
+    grid-template-columns: 1fr;
+  }
+}

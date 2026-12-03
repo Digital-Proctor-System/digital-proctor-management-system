@@ -72,7 +72,8 @@ async function getStudentSurveyStatus({
        st.survey_stage,
        st.semester_number,
        sub.student_survey_id,
-       sub.submitted_at
+       sub.submitted_at,
+       sub.proctor_feedback
      FROM survey_sessions ss
      INNER JOIN survey_templates st
        ON ss.survey_template_id = st.survey_template_id
@@ -106,6 +107,9 @@ async function getStudentSurveyStatus({
     closedAt: row.closed_at,
     status,
     submittedAt: row.submitted_at,
+    hasProctorFeedback: Boolean(
+      row.proctor_feedback && row.proctor_feedback.trim() !== ""
+    ),
   };
 }
 
@@ -119,6 +123,7 @@ async function getStudentSurveyAnswers({
     `SELECT
        sub.student_survey_id,
        sub.submitted_at,
+       sub.proctor_feedback,
        st.survey_stage,
        st.semester_number,
        sq.survey_question_id,
@@ -146,6 +151,7 @@ async function getStudentSurveyAnswers({
   return {
     studentSurveyId: rows[0].student_survey_id,
     submittedAt: rows[0].submitted_at,
+    proctorFeedback: rows[0].proctor_feedback ?? null,
     semesterNumber: rows[0].semester_number,
     surveyStage: rows[0].survey_stage,
     answers: rows.map((row) => ({

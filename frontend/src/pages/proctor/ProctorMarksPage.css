@@ -1,0 +1,92 @@
+.marks-legend {
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 8px;
+  background: #eef3f8;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.marks-summary {
+  margin-top: 1rem;
+}
+
+.marks-meta {
+  margin: 0.25rem 0 0;
+}
+
+.marks-student-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.marks-student {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfd;
+}
+
+.marks-student-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+}
+
+.marks-student-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.marks-student-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.marks-student-note {
+  margin: 0.5rem 0 0;
+}
+
+.marks-attempt {
+  margin-top: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line);
+}
+
+.marks-attempt-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-weight: 650;
+}
+
+.marks-attempt-header .badge {
+  margin: 0;
+}
+
+.marks-attempt .table-wrap {
+  margin-top: 0.5rem;
+}
+
+.marks-value {
+  display: inline-flex;
+  flex-direction: column;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.marks-status-note {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.marks-empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}

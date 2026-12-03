@@ -1,6 +1,6 @@
 const pool = require("../../config/database");
 
-// Submit a survey with all its answers.
+// Submit a survey with all its answers. Submissions are final.
 async function submitStudentSurvey({
   surveySessionId,
   intakeStudentId,
@@ -11,7 +11,7 @@ async function submitStudentSurvey({
   try {
     await connection.beginTransaction();
 
-    // Check that the survey session exists and is currently open.
+    // Check that the survey session exists.
     const [sessions] = await connection.query(
       `SELECT
          ss.survey_session_id,
@@ -31,6 +31,24 @@ async function submitStudentSurvey({
     }
 
     const session = sessions[0];
+
+    // Submissions are final: a student may submit a survey only once.
+    const [existingSubmissions] = await connection.query(
+      `SELECT student_survey_id
+       FROM student_surveys
+       WHERE survey_session_id = ?
+         AND intake_student_id = ?
+       FOR UPDATE`,
+      [surveySessionId, intakeStudentId]
+    );
+
+    if (existingSubmissions.length > 0) {
+      const alreadySubmittedError = new Error(
+        "You have already submitted this survey."
+      );
+      alreadySubmittedError.code = "SURVEY_ALREADY_SUBMITTED";
+      throw alreadySubmittedError;
+    }
 
     if (!session.is_open) {
       throw new Error("This survey is currently closed.");
@@ -124,49 +142,17 @@ async function submitStudentSurvey({
       }
     }
 
-    // Check whether the student has already submitted this survey.
-    const [existingSubmissions] = await connection.query(
-      `SELECT student_survey_id
-      FROM student_surveys
-      WHERE survey_session_id = ?
-        AND intake_student_id = ?
-      FOR UPDATE`,
+    // Create a new submission (only the first submission is allowed).
+    const [submissionResult] = await connection.query(
+      `INSERT INTO student_surveys (
+        survey_session_id,
+        intake_student_id
+      )
+      VALUES (?, ?)`,
       [surveySessionId, intakeStudentId]
     );
 
-    let studentSurveyId;
-
-    if (existingSubmissions.length > 0) {
-      // Reuse the existing submission.
-      studentSurveyId = existingSubmissions[0].student_survey_id;
-
-      // Replace the previous answers.
-      await connection.query(
-        `DELETE FROM student_survey_answers
-        WHERE student_survey_id = ?`,
-        [studentSurveyId]
-      );
-
-      // Update the latest submission timestamp.
-      await connection.query(
-        `UPDATE student_surveys
-        SET submitted_at = CURRENT_TIMESTAMP
-        WHERE student_survey_id = ?`,
-        [studentSurveyId]
-      );
-    } else {
-      // Create a new submission.
-      const [submissionResult] = await connection.query(
-        `INSERT INTO student_surveys (
-          survey_session_id,
-          intake_student_id
-        )
-        VALUES (?, ?)`,
-        [surveySessionId, intakeStudentId]
-      );
-
-      studentSurveyId = submissionResult.insertId;
-    }
+    const studentSurveyId = submissionResult.insertId;
 
     // Save the individual answers.
     for (const answer of answers) {

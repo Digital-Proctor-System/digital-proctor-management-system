@@ -12,9 +12,18 @@ const {
   getAllocationOptionsController,
   allocateProctorsController,
   getSavedAllocationsController,
-} = require("../controllers/proctorAllocationController"); require("../controllers/proctorAllocationController");
+  getFinalizedRegistrationYearsController,
+} = require("../controllers/proctorAllocationController");
 
 const router = express.Router();
+
+// Retrieve all finalized registration years.
+router.get(
+  "/registration-years",
+  authenticateToken,
+  authorizeRoles("admin"),
+  getFinalizedRegistrationYearsController
+);
 
 // Retrieve allocation options for a finalized academic year.
 router.get(

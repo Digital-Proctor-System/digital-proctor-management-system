@@ -328,6 +328,86 @@ async function previewAttendanceUpload(req, res) {
   }
 }
 
+// Student views attendance for their current semester and active attempt.
+async function getMyCurrentAttendance(req, res) {
+  try {
+    const studentId = await getStudentIdByUserId(req.user.userId);
+
+    if (!studentId) {
+      return res.status(404).json({
+        message: "Student profile not found.",
+      });
+    }
+
+    // Identify the Student's active intake, group and current semester.
+    const [records] = await pool.execute(
+      `SELECT
+         ist.intake_student_id,
+         gm.group_id,
+         ssp.current_semester_number,
+         ssr.semester_record_id,
+         ssr.attempt_type,
+         ssr.attempt_number
+       FROM intake_students ist
+       INNER JOIN group_memberships gm
+         ON gm.student_id = ist.student_id
+         AND gm.end_date IS NULL
+       INNER JOIN proctor_groups pg
+         ON pg.group_id = gm.group_id
+         AND pg.intake_id = ist.intake_id
+         AND pg.section = ist.section
+       LEFT JOIN student_semester_progression ssp
+         ON ssp.intake_student_id = ist.intake_student_id
+       LEFT JOIN student_semester_records ssr
+         ON ssr.semester_record_id = (
+           SELECT active_ssr.semester_record_id
+           FROM student_semester_records active_ssr
+           WHERE active_ssr.intake_student_id = ist.intake_student_id
+             AND active_ssr.semester_number = ssp.current_semester_number
+             AND active_ssr.completion_date IS NULL
+           ORDER BY active_ssr.attempt_number DESC
+           LIMIT 1
+         )
+       WHERE ist.student_id = ?
+       LIMIT 1`,
+      [studentId]
+    );
+
+    if (records.length === 0 || !records[0].current_semester_number) {
+      return res.status(404).json({
+        message: "No active group or current semester found.",
+      });
+    }
+
+    const currentRecord = records[0];
+
+    if (!currentRecord.semester_record_id) {
+      return res.status(404).json({
+        message: "Current semester record not found.",
+      });
+    }
+
+    // Reuse the existing attendance retrieval service.
+    const attendance = await getStudentAttendance(
+      currentRecord.semester_record_id
+    );
+
+    return res.status(200).json({
+      semesterNumber: currentRecord.current_semester_number,
+      semesterRecordId: currentRecord.semester_record_id,
+      attemptType: currentRecord.attempt_type,
+      attemptNumber: currentRecord.attempt_number,
+      attendance,
+    });
+  } catch (error) {
+    console.error("Get current student attendance error:", error);
+
+    return res.status(500).json({
+      message: "Unable to retrieve current attendance.",
+    });
+  }
+}
+
 // Student views attendance for a selected semester attempt.
 async function getMyAttendance(req, res) {
   try {
@@ -431,5 +511,6 @@ module.exports = {
   previewAttendanceUpload,
   uploadAttendanceRecords,
   getMyAttendance,
+  getMyCurrentAttendance,
   getProctorGroupAttendance,
 };

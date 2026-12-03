@@ -9,9 +9,22 @@ import AdminDashboard from "../pages/admin/AdminDashboard";
 import AdminAttendancePage from "../pages/admin/AdminAttendancePage";
 import AdminAnnouncementsPage from "../pages/admin/AdminAnnouncementsPage";
 import AdminMarksPage from "../pages/admin/AdminMarksPage";
+import ProctorAttendancePage from "../pages/proctor/ProctorAttendancePage";
 import ProctorDashboard from "../pages/proctor/ProctorDashboard";
+import ProctorMarksPage from "../pages/proctor/ProctorMarksPage";
 import ProctorRegisterPage from "../pages/proctor/ProctorRegisterPage";
+import ProctorSurveysPage from "../pages/proctor/ProctorSurveysPage";
 import StudentDashboard from "../pages/student/StudentDashboard";
+import ProctorAnnouncementsPage from "../pages/proctor/ProctorAnnouncementsPage";
+import StudentSurveysPage from "../pages/student/StudentSurveysPage";
+import StudentAnnouncementsPage from "../pages/student/StudentAnnouncementsPage";
+import StudentAttendancePage from "../pages/student/StudentAttendancePage";
+import StudentMarksPage from "../pages/student/StudentMarksPage";
+import StudentProfilePage from "../pages/student/StudentProfilePage";
+import StudentProctorBookPage from "../pages/student/StudentProctorBookPage";
+import AdminRegistrationYearsPage from "../pages/admin/AdminRegistrationYearsPage";
+import AdminProfilePage from "../pages/admin/AdminProfilePage";
+import AdminProctorsPage from "../pages/admin/AdminProctorsPage";
 
 const DASHBOARDS = {
   admin: <AdminDashboard />,
@@ -20,9 +33,22 @@ const DASHBOARDS = {
 };
 
 const ROUTE_ELEMENTS = {
+  "/admin/registration-years": <AdminRegistrationYearsPage />,
   "/admin/attendance": <AdminAttendancePage />,
   "/admin/marks": <AdminMarksPage />,
   "/admin/announcements": <AdminAnnouncementsPage />,
+  "/proctor/attendance": <ProctorAttendancePage />,
+  "/proctor/marks": <ProctorMarksPage />,
+  "/proctor/surveys": <ProctorSurveysPage />,
+  "/proctor/announcements": <ProctorAnnouncementsPage />,
+  "/student/surveys": <StudentSurveysPage />,
+  "/student/announcements": <StudentAnnouncementsPage />,
+  "/student/attendance": <StudentAttendancePage />,
+  "/student/marks": <StudentMarksPage />,
+  "/student/profile": <StudentProfilePage />,
+  "/student/proctor-book": <StudentProctorBookPage />,
+  "/admin/profile": <AdminProfilePage />,
+  "/admin/proctors": <AdminProctorsPage />,
 };
 
 function HomeRedirect() {

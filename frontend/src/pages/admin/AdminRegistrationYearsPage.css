@@ -1,0 +1,115 @@
+.admin-registration-years-page {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.registration-years-section,
+.registration-year-allocation-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.registration-years-heading h1,
+.registration-year-allocation-heading h2 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.registration-years-heading p,
+.registration-year-allocation-heading p {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+  line-height: 1.6;
+}
+
+.registration-years-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.registration-year-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+}
+
+.registration-year-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.registration-year-card-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.registration-year-card-header span {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.9rem;
+}
+
+.registration-year-current-semester {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--background, #f9fafb);
+}
+
+.registration-year-current-semester span {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.85rem;
+}
+
+.registration-year-current-semester strong {
+  font-size: 1.1rem;
+}
+
+.registration-year-semesters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.registration-year-semesters h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.registration-year-semester-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.registration-year-semester-row span {
+  color: var(--text-muted, #6b7280);
+}
+
+.registration-year-no-semesters,
+.registration-years-message {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+  line-height: 1.5;
+}
+
+.registration-years-error {
+  margin: 0;
+  color: var(--danger, #dc2626);
+}
+
+.registration-year-allocation-heading {
+  margin-bottom: 2px;
+}

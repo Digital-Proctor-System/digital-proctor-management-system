@@ -7,6 +7,7 @@ const {
   getGroupSurveySubmissions,
   getGroupSurveyAnswers,
   getProctorStudentSurveyAnswers,
+  saveProctorStudentSurveyFeedback,
 } = require("../controllers/studentSurveyController");
 
 const router = express.Router();
@@ -39,6 +40,12 @@ router.get(
 router.get(
   "/groups/:groupId/sessions/:surveySessionId/students/:intakeStudentId/answers",
   getProctorStudentSurveyAnswers
+);
+
+// Save or update Proctor feedback on a student's submitted survey.
+router.patch(
+  "/groups/:groupId/sessions/:surveySessionId/students/:intakeStudentId/feedback",
+  saveProctorStudentSurveyFeedback
 );
 
 module.exports = router;

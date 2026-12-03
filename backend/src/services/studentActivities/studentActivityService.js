@@ -16,11 +16,19 @@ async function createActivity(userId, activityData) {
 
   const [studentRows] = await pool.execute(
     `SELECT ist.intake_student_id
-     FROM students s
-     INNER JOIN intake_students ist
-       ON ist.student_id = s.student_id
-     WHERE s.user_id = ?
-     LIMIT 1`,
+    FROM students s
+    INNER JOIN group_memberships gm
+      ON gm.student_id = s.student_id
+      AND gm.end_date IS NULL
+    INNER JOIN proctor_groups pg
+      ON pg.group_id = gm.group_id
+    INNER JOIN intake_students ist
+      ON ist.student_id = s.student_id
+      AND ist.intake_id = pg.intake_id
+      AND ist.section = pg.section
+    WHERE s.user_id = ?
+    ORDER BY gm.start_date DESC, gm.group_id DESC
+    LIMIT 1`,
     [userId]
   );
 

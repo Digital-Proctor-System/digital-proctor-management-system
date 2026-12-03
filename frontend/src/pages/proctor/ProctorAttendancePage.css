@@ -1,0 +1,145 @@
+.attendance-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-top: 1rem;
+}
+
+.attendance-controls .button {
+  width: auto;
+  justify-self: start;
+}
+
+.attendance-controls .field-hint {
+  margin: 0;
+}
+
+.attendance-meta {
+  margin: 0.25rem 0 1rem;
+}
+
+.attendance-summary {
+  margin-top: 1rem;
+}
+
+.attendance-summary .stat-card.attendance-stat-warning {
+  border-color: #f0c36d;
+  background: #fff8e8;
+}
+
+.attendance-summary .stat-card.attendance-stat-warning strong {
+  color: #8a5a00;
+}
+
+.attendance-alert-panel {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #e2a19b;
+  border-radius: 10px;
+  background: #fff4f2;
+}
+
+.attendance-alert-panel h3 {
+  margin-bottom: 0.25rem;
+  color: var(--danger);
+}
+
+.attendance-alert-panel p {
+  margin-bottom: 0.5rem;
+  color: var(--ink);
+}
+
+.attendance-alert-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attendance-alert-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #e2a19b;
+  border-left: 5px solid var(--danger);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.attendance-alert-student {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.attendance-alert-subject {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.attendance-alert-figures {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.attendance-alert-detail {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.attendance-ok-note {
+  margin: 1rem 0 0;
+}
+
+.attendance-student-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.attendance-student {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfd;
+}
+
+.attendance-student-low {
+  border-color: #e2a19b;
+}
+
+.attendance-student-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+}
+
+.attendance-student-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.attendance-student-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.attendance-student .table-wrap {
+  margin-top: 0.5rem;
+}
+
+.attendance-row-low td {
+  background: #fdecec;
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.attendance-student-note {
+  margin: 0.5rem 0 0;
+}

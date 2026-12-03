@@ -132,6 +132,77 @@ async function getStudentIdByUserId(userId) {
   return rows[0]?.student_id || null;
 }
 
+// Retrieve official college and registration details for a Student.
+async function getStudentOfficialDetails(studentId) {
+  const [rows] = await pool.execute(
+    `SELECT
+       s.student_id,
+       s.usn,
+       s.full_name,
+       s.date_of_birth,
+       s.gender,
+       s.student_mobile,
+       u.email AS student_email,
+       s.parent_mobile,
+       s.parent_email,
+       ist.section,
+       i.academic_year,
+       ssp.current_semester_number
+
+     FROM students s
+
+     INNER JOIN users u
+       ON u.user_id = s.user_id
+
+     LEFT JOIN intake_students ist
+       ON ist.intake_student_id = (
+         SELECT active_ist.intake_student_id
+         FROM intake_students active_ist
+         INNER JOIN group_memberships gm
+           ON gm.student_id = active_ist.student_id
+           AND gm.end_date IS NULL
+         INNER JOIN proctor_groups pg
+           ON pg.group_id = gm.group_id
+           AND pg.intake_id = active_ist.intake_id
+           AND pg.section = active_ist.section
+         WHERE active_ist.student_id = s.student_id
+         ORDER BY gm.start_date DESC, gm.group_id DESC
+         LIMIT 1
+       )
+
+     LEFT JOIN intakes i
+       ON i.intake_id = ist.intake_id
+
+     LEFT JOIN student_semester_progression ssp
+       ON ssp.intake_student_id = ist.intake_student_id
+
+     WHERE s.student_id = ?
+     LIMIT 1`,
+    [studentId]
+  );
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  const row = rows[0];
+
+  return {
+    studentId: row.student_id,
+    usn: row.usn,
+    fullName: row.full_name,
+    dateOfBirth: row.date_of_birth,
+    gender: row.gender,
+    studentMobile: row.student_mobile,
+    studentEmail: row.student_email,
+    parentMobile: row.parent_mobile,
+    parentEmail: row.parent_email,
+    section: row.section,
+    academicYear: row.academic_year,
+    currentSemester: row.current_semester_number,
+  };
+}
+
 // Fetch personal details only if the student
 // belongs to the logged-in Proctor's active group.
 async function getAllocatedStudentPersonalDetails(userId, studentId) {
@@ -165,5 +236,6 @@ module.exports = {
   getStudentPersonalDetails,
   saveStudentPersonalDetails,
   getStudentIdByUserId,
+  getStudentOfficialDetails,
   getAllocatedStudentPersonalDetails,
 };

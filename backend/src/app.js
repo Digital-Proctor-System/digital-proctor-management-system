@@ -49,6 +49,8 @@ const proctorMarksRoutes = require("./routes/proctorMarksRoutes");
 const studentClubRoutes = require("./routes/studentClubRoutes");
 const proctorClubRoutes = require("./routes/proctorClubRoutes");
 const studentMarksRoutes = require("./routes/studentMarksRoutes");
+const adminProfileRoutes = require("./routes/adminProfileRoutes");
+const adminProctorRoutes = require("./routes/adminProctorRoutes");
 
 const app = express();
 
@@ -66,6 +68,18 @@ app.use("/test-upload", uploadTestRoutes);
 app.use("/test-excel", excelTestRoutes);
 app.use("/test-csv", csvTestRoutes);
 app.use("/api/auth", authRoutes);
+// Protect Admin profile endpoints.
+app.use(
+  "/api/admin/profile",
+  authenticateToken,
+  authorizeRoles("admin"),
+  adminProfileRoutes
+);
+// Admin Proctor listing routes.
+app.use(
+  "/api/admin/proctors",
+  adminProctorRoutes
+);
 // Public routes for Proctor invitation verification and registration.
 app.use("/api/proctor-registration", proctorRegistrationRoutes);
 // Protect all student-import endpoints for authenticated Admin users.

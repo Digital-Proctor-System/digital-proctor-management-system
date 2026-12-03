@@ -1,0 +1,334 @@
+
+.student-surveys-page {
+  gap: 1rem;
+}
+
+.student-surveys-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.student-surveys-heading h2 {
+  margin-top: 0;
+}
+
+.student-surveys-intro {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+.student-surveys-semester {
+  margin: 1rem 0 0;
+  color: var(--muted);
+}
+
+.student-surveys-notice {
+  margin-top: 1rem;
+}
+
+.student-surveys-refresh {
+  width: auto;
+  flex-shrink: 0;
+  padding: 0.45rem 0.8rem;
+}
+
+.student-surveys-state {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.student-surveys-state p {
+  margin: 0;
+}
+
+.student-survey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.85rem;
+  margin-top: 1.25rem;
+}
+
+.student-survey-card {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.student-survey-card h3 {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.student-survey-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.student-survey-stage {
+  margin: 0;
+  color: var(--brand);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.student-survey-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.55rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.student-survey-status--pending {
+  background: #fff4d6;
+  color: #805b00;
+}
+
+.student-survey-status--open {
+  background: #e5f3eb;
+  color: #176b3a;
+}
+
+.student-survey-status--submitted {
+  background: #e5f0fb;
+  color: #245b91;
+}
+
+.student-survey-status--closed {
+  background: #e9edf1;
+  color: var(--muted);
+}
+
+.student-survey-question-count,
+.student-survey-date {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.student-survey-description {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.student-survey-waiting {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.student-survey-action {
+  width: auto;
+  justify-self: start;
+  padding: 0.5rem 0.85rem;
+}
+
+.student-survey-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.student-survey-modal {
+  width: min(760px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+}
+
+.student-survey-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.student-survey-modal-header h2 {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.button.student-survey-secondary {
+  width: auto;
+  flex-shrink: 0;
+  padding: 0.4rem 0.7rem;
+  background: transparent;
+  color: var(--brand);
+  border: 1px solid var(--line);
+}
+
+.button.student-survey-secondary:hover {
+  background: #eef3f8;
+}
+
+.student-survey-final-note {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid #f0c36d;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.student-survey-question-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.student-survey-question {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.student-survey-question label {
+  color: var(--ink);
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.student-survey-required {
+  color: #b42318;
+}
+
+.student-survey-question textarea,
+.student-survey-question select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.student-survey-question textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.student-survey-question textarea:focus,
+.student-survey-question select:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.student-survey-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.student-survey-form-actions .button {
+  width: auto;
+}
+
+.student-survey-feedback-box {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.student-survey-feedback-box h3 {
+  margin: 0 0 0.5rem;
+}
+
+.student-survey-feedback-box p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.student-survey-answers-heading {
+  margin: 1.25rem 0 0;
+}
+
+.student-survey-answer-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-survey-answer-list li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.student-survey-answer-question {
+  color: var(--ink);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.student-survey-answer-text {
+  color: var(--ink);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .student-surveys-heading {
+    flex-direction: column;
+  }
+
+  .student-survey-modal-backdrop {
+    padding: 0.5rem;
+  }
+
+  .student-survey-modal {
+    max-height: 95vh;
+    padding: 1rem;
+  }
+
+  .student-survey-modal-header {
+    gap: 0.5rem;
+  }
+}

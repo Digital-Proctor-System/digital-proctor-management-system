@@ -399,8 +399,76 @@ async function getSavedAllocations(academicYear) {
   }
 }
 
+
+// Retrieve finalized registration years and their semester-wise student counts.
+async function getFinalizedRegistrationYears() {
+  const [rows] = await pool.execute(
+    `SELECT
+       i.intake_id,
+       i.academic_year,
+       ist_semester.current_semester_number,
+       COUNT(ist_semester.intake_student_id) AS student_count
+     FROM intakes i
+     LEFT JOIN (
+       SELECT
+         ist.intake_student_id,
+         ist.intake_id,
+         ssp.current_semester_number
+       FROM intake_students ist
+       LEFT JOIN student_semester_progression ssp
+         ON ssp.intake_student_id = ist.intake_student_id
+     ) ist_semester
+       ON ist_semester.intake_id = i.intake_id
+     WHERE i.status = 'finalized'
+     GROUP BY
+       i.intake_id,
+       i.academic_year,
+       ist_semester.current_semester_number
+     ORDER BY
+       i.academic_year DESC,
+       ist_semester.current_semester_number`
+  );
+
+  const registrationYears = new Map();
+
+  for (const row of rows) {
+    if (!registrationYears.has(row.intake_id)) {
+      registrationYears.set(row.intake_id, {
+        intakeId: row.intake_id,
+        academicYear: row.academic_year,
+        totalStudents: 0,
+        semesters: [],
+      });
+    }
+
+    const year = registrationYears.get(row.intake_id);
+    const studentCount = Number(row.student_count);
+
+    year.totalStudents += studentCount;
+
+    if (row.current_semester_number !== null) {
+      year.semesters.push({
+        semesterNumber: row.current_semester_number,
+        studentCount,
+      });
+    }
+  }
+
+  return Array.from(registrationYears.values()).map((year) => {
+    const mostCommonSemester = [...year.semesters].sort(
+      (a, b) => b.studentCount - a.studentCount
+    )[0];
+
+    return {
+      ...year,
+      currentSemester: mostCommonSemester?.semesterNumber ?? null,
+    };
+  });
+}
+
 module.exports = {
   getAllocationOptions,
   allocateProctors,
   getSavedAllocations,
+  getFinalizedRegistrationYears,
 };

@@ -1,0 +1,99 @@
+.admin-profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 760px;
+}
+
+.admin-profile-heading h1 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.admin-profile-heading p {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+  line-height: 1.6;
+}
+
+.admin-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 26px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+}
+
+.admin-profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-profile-field label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.admin-profile-field input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #111827);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.admin-profile-field input:focus {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 1px;
+}
+
+.admin-profile-field input[readonly] {
+  background: var(--background, #f9fafb);
+  cursor: not-allowed;
+}
+
+.admin-profile-field small {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.85rem;
+}
+
+.admin-profile-save-button {
+  align-self: flex-start;
+  padding: 11px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary, #2563eb);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-profile-save-button:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.admin-profile-save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-profile-message {
+  color: var(--text-muted, #6b7280);
+}
+
+.admin-profile-error {
+  margin: 0;
+  color: var(--danger, #dc2626);
+}
+
+.admin-profile-success {
+  margin: 0;
+  color: var(--success, #15803d);
+}

@@ -1,0 +1,105 @@
+.student-attendance-page {
+  gap: 1rem;
+}
+
+.student-attendance-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.student-attendance-meta strong {
+  color: var(--ink);
+}
+
+.student-attendance-summary {
+  margin-top: 1rem;
+}
+
+.student-attendance-summary .student-attendance-stat-warning {
+  border-color: #e2a19b;
+  background: #fff4f2;
+}
+
+.student-attendance-summary .student-attendance-stat-warning strong {
+  color: var(--danger);
+}
+
+.student-attendance-state {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.student-attendance-state p {
+  margin: 0;
+}
+
+.student-attendance-alert {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #e2a19b;
+  border-left: 5px solid var(--danger);
+  border-radius: 10px;
+  background: #fff4f2;
+}
+
+.student-attendance-alert h3 {
+  margin: 0 0 0.4rem;
+  color: var(--danger);
+}
+
+.student-attendance-alert p {
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.student-attendance-alert ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.student-attendance-alert li {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.student-attendance-ok {
+  margin: 1rem 0 0;
+}
+
+.student-attendance-table {
+  margin-top: 1rem;
+}
+
+.student-attendance-row-low td {
+  background: #fdecec;
+  color: var(--danger);
+  font-weight: 650;
+}
+
+@media (max-width: 600px) {
+  .student-attendance-meta {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .student-attendance-alert {
+    padding: 0.85rem;
+  }
+}

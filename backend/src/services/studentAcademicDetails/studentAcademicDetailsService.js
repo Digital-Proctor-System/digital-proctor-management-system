@@ -7,6 +7,7 @@ async function getStudentAcademicDetails(studentId) {
         sr.semester_record_id,
         sr.intake_student_id,
         ist.intake_id,
+        i.academic_year,
         ist.section,
         sr.semester_number,
         sr.attempt_type,
@@ -33,6 +34,9 @@ async function getStudentAcademicDetails(studentId) {
         saa.updated_on AS attendance_updated_on
 
      FROM intake_students ist
+
+     INNER JOIN intakes i
+        ON i.intake_id = ist.intake_id
 
      INNER JOIN student_semester_records sr
         ON sr.intake_student_id = ist.intake_student_id
@@ -66,6 +70,7 @@ async function getStudentAcademicDetails(studentId) {
         semesterRecordId: row.semester_record_id,
         intakeStudentId: row.intake_student_id,
         intakeId: row.intake_id,
+        academicYear: row.academic_year,
         section: row.section,
         semesterNumber: row.semester_number,
         attemptType: row.attempt_type,

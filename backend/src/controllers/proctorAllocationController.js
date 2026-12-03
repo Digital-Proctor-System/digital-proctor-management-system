@@ -2,6 +2,7 @@ const {
   getAllocationOptions,
   allocateProctors,
   getSavedAllocations,
+  getFinalizedRegistrationYears,
 } = require("../services/proctorAllocation/proctorAllocationService");
 
 // Get sections and available Proctors for an academic year.
@@ -82,8 +83,26 @@ async function getSavedAllocationsController(req, res) {
   }
 }
 
+// Retrieve all finalized registration years.
+async function getFinalizedRegistrationYearsController(req, res) {
+  try {
+    const result = await getFinalizedRegistrationYears();
+
+    return res.status(200).json({
+      registrationYears: result,
+    });
+  } catch (error) {
+    console.error("Get finalized registration years error:", error);
+
+    return res.status(500).json({
+      message: "Unable to retrieve registration years.",
+    });
+  }
+}
+
 module.exports = {
   getAllocationOptionsController,
   allocateProctorsController,
   getSavedAllocationsController,
+  getFinalizedRegistrationYearsController,
 };
